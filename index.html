@@ -611,6 +611,8 @@ window.IV_CONFIG = {
 
   function payload() {
     var first = txt("first_name"), last = txt("last_name");
+    function ghlDate(v){ var d=new Date(v), p=function(n){return (n<10?"0":"")+n}, h=d.getHours(), ap=h<12?"AM":"PM"; h=h%12||12;
+      return p(d.getMonth()+1)+"-"+p(d.getDate())+"-"+d.getFullYear()+" "+p(h)+":"+p(d.getMinutes())+" "+ap; }
     var dk = txt("dalsi_krok"), m = money();
     return {
       contact_id: txt("contact_id"),
@@ -618,7 +620,7 @@ window.IV_CONFIG = {
       first_name: first, last_name: last, name: (first + " " + last).trim(),
       phone: phone(), email: txt("email"),
       vysledek: radio("vysledek"),
-      dalsi_krok: dk ? dt(dk) : "", dalsi_krok_iso: dk ? new Date(dk).toISOString() : "",
+      dalsi_krok: dk ? dt(dk) : "", dalsi_krok_iso: dk ? new Date(dk).toISOString() : "", dalsi_krok_ghl: dk ? ghlDate(dk) : "",
       ucel: txt("ucel"), castka: digits(txt("castka")), splatnost_let: digits(txt("splatnost_let")), termin: txt("termin"),
       cena_nemovitosti: digits(txt("cena_nemovitosti")), vlastni_zdroje: digits(txt("vlastni_zdroje")),
       pocet_uveru: String(m.loans.length), uvery: m.loans.map(loanLine).join("\n"),

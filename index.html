@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Formulář poradce | Imperial Vision</title>
+<link rel="icon" href="https://iv-solutions-s-r-o.github.io/myslinaduchod/cizinci/assets/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap">
+<style>
+:root{--g:#b12b1d;--g2:#e04f42;--gd:#951f13;--gl:#fbeceb;--ink:#1b1b1b;--mut:#5f5f5f;--line:#e2dcdb;--bg:#fbfbfb;--r:8px;--rl:14px;
+  --grad:linear-gradient(100deg,#0e96b6 0%,#8dc6d7 18%,#dad3d5 38%,#d98a82 62%,#b12b1d 84%,#1d0502 100%)}
+*{box-sizing:border-box}
+body{margin:0;font-family:Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);line-height:1.5;font-size:16px;-webkit-font-smoothing:antialiased}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.15;margin:0;font-weight:600}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+
+/* hlavička */
+.head{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid #eee}
+.head .wrap{display:flex;align-items:center;gap:12px;height:60px}
+.head img{height:24px;width:auto;display:block}
+.head span{font-weight:700;font-size:14px;color:var(--mut);border-left:1px solid var(--line);padding-left:10px}
+.head .who{margin-left:auto;font-size:13px;color:var(--mut);border:0;padding:0;font-weight:500}
+
+.band{height:6px;background:var(--grad)}
+.intro{padding:32px 0 8px}
+.intro h1{font-size:clamp(28px,4.4vw,40px);font-weight:700}
+.intro p{color:var(--mut);margin:8px 0 0}
+
+/* karty */
+form{padding:16px 0 48px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--rl);padding:22px;margin:0 0 16px}
+.card h2{font-size:19px;margin:0 0 16px;display:flex;align-items:center;gap:10px}
+.card h2 b{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--gl);color:var(--g);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.full{grid-column:1/-1}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.card{padding:18px}}
+
+label{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
+label small{font-weight:400;color:var(--mut)}
+.req::after{content:" *";color:var(--g)}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:var(--r);padding:11px 12px;outline:none;transition:border-color .15s,box-shadow .15s}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3px rgba(177,43,29,.12)}
+.bad{border-color:#b3261e!important;background:#fff8f7}
+.unit{position:relative}
+.unit input{padding-right:58px}
+.unit i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mut);font-size:14px;pointer-events:none}
+.tel{display:grid;grid-template-columns:110px 1fr;gap:8px}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.calc{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.calc div{background:var(--gl);color:var(--gd);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+.calc:empty{display:none}
+
+/* souhrn */
+.sum{white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:var(--bg);border:1px dashed var(--line);border-radius:var(--r);padding:14px;margin:0;color:#333;max-height:320px;overflow:auto}
+
+/* odeslání */
+.send{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:end}
+@media(max-width:620px){.send{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--g);color:#fff;font:inherit;font-weight:700;font-size:16px;padding:13px 26px;border-radius:6px;border:0;cursor:pointer;transition:background .15s,transform .15s}
+.btn:hover{background:var(--gd)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.6;cursor:wait}
+.btn--ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn--ghost:hover{background:#fff;border-color:var(--ink)}
+.msg{border-radius:var(--r);padding:12px 14px;font-size:15px;margin:14px 0 0;display:none}
+.msg.err{display:block;background:#fff1f0;color:#8c1d12;border:1px solid #f3c7c2}
+.msg.dev{display:block;background:#fff8e1;color:#6b4e00;border:1px solid #f1dd9b}
+
+.done{display:none;text-align:center;padding:56px 22px}
+.done .ok{width:64px;height:64px;border-radius:50%;background:var(--gl);color:var(--g);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-size:32px;font-weight:700}
+.done h2{font-size:26px;margin-bottom:8px}
+.done p{color:var(--mut);margin:0 0 22px}
+.is-done form{display:none}
+.is-done .done{display:block}
+.foot{text-align:center;color:var(--mut);font-size:13px;padding:0 0 32px}
+</style>
+</head>
+<body>
+<header class="head">
+  <div class="wrap">
+    <img src="https://iv-solutions-s-r-o.github.io/myslinaduchod/cizinci/assets/iv-logo-black.svg" alt="Imperial Vision">
+    <span>Formulář poradce</span>
+    <span class="who" id="whoLabel"></span>
+  </div>
+</header>
+<div class="band"></div>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>Nový klient</h1>
+    <p>Vyplňte, co víte z hovoru. Údaje se uloží ke kontaktu v GHL a souhrn jako poznámka.</p>
+  </div>
+
+  <form id="f" novalidate autocomplete="off">
+    <!-- 1 Poradce -->
+    <section class="card">
+      <h2><b>1</b> Poradce</h2>
+      <div class="grid">
+        <div class="full">
+          <label for="poradce" class="req">Kdo formulář vyplňuje</label>
+          <input id="poradce" name="poradce" list="poradci" required placeholder="Jméno a příjmení poradce" autocomplete="name">
+          <datalist id="poradci"></datalist>
+          <p class="hint">Zapamatuje se v tomto prohlížeči.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 Klient -->
+    <section class="card">
+      <h2><b>2</b> Klient</h2>
+      <div class="grid">
+        <div>
+          <label for="first_name" class="req">Jméno</label>
+          <input id="first_name" name="first_name" required>
+        </div>
+        <div>
+          <label for="last_name">Příjmení</label>
+          <input id="last_name" name="last_name">
+        </div>
+        <div>
+          <label for="phone_local" class="req">Telefon</label>
+          <div class="tel">
+            <select id="phone_cc" aria-label="Předvolba">
+              <option value="+420" selected>🇨🇿 +420</option>
+              <option value="+421">🇸🇰 +421</option>
+              <option value="+380">🇺🇦 +380</option>
+              <option value="+48">🇵🇱 +48</option>
+              <option value="+49">🇩🇪 +49</option>
+              <option value="+43">🇦🇹 +43</option>
+              <option value="">jiná…</option>
+            </select>
+            <input id="phone_local" type="tel" inputmode="tel" placeholder="777 123 456">
+          </div>
+          <p class="hint">Telefon nebo e-mail je povinný, podle něj se v GHL najde existující kontakt.</p>
+        </div>
+        <div>
+          <label for="email">E-mail</label>
+          <input id="email" name="email" type="email" inputmode="email" placeholder="jan@email.cz">
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Úvěr -->
+    <section class="card">
+      <h2><b>3</b> Úvěr</h2>
+      <div class="grid">
+        <div>
+          <label for="ucel_uveru" class="req">Účel</label>
+          <select id="ucel_uveru" name="ucel_uveru" required>
+            <option value="">Vyberte…</option>
+            <option>Koupě nemovitosti</option>
+            <option>Výstavba</option>
+            <option>Refinancování</option>
+            <option>Rekonstrukce</option>
+            <option>Konsolidace úvěrů</option>
+            <option>Neúčelová (americká) hypotéka</option>
+            <option>Spotřebitelský úvěr</option>
+            <option>Jiné</option>
+          </select>
+        </div>
+        <div>
+          <label for="typ_nemovitosti">Typ nemovitosti</label>
+          <select id="typ_nemovitosti" name="typ_nemovitosti">
+            <option value="">—</option>
+            <option>Byt</option>
+            <option>Rodinný dům</option>
+            <option>Pozemek</option>
+            <option>Rekreační objekt</option>
+            <option>Jiné</option>
+          </select>
+        </div>
+        <div>
+          <label for="cena_nemovitosti">Cena nemovitosti</label>
+          <div class="unit"><input id="cena_nemovitosti" name="cena_nemovitosti" data-num inputmode="numeric"><i>Kč</i></div>
+        </div>
+        <div>
+          <label for="vyse_uveru" class="req">Požadovaná výše úvěru</label>
+          <div class="unit"><input id="vyse_uveru" name="vyse_uveru" data-num inputmode="numeric" required><i>Kč</i></div>
+        </div>
+        <div>
+          <label for="vlastni_zdroje">Vlastní zdroje</label>
+          <div class="unit"><input id="vlastni_zdroje" name="vlastni_zdroje" data-num inputmode="numeric"><i>Kč</i></div>
+        </div>
+        <div>
+          <label for="splatnost_let">Splatnost</label>
+          <div class="unit"><input id="splatnost_let" name="splatnost_let" data-num inputmode="numeric" placeholder="30"><i>let</i></div>
+        </div>
+        <div>
+          <label for="termin">Kdy peníze potřebuje</label>
+          <select id="termin" name="termin">
+            <option value="">—</option>
+            <option>Co nejdřív</option>
+            <option>Do 3 měsíců</option>
+            <option>Do 6 měsíců</option>
+            <option>Později / zatím zjišťuje</option>
+          </select>
+        </div>
+        <div class="full calc" id="calc"></div>
+      </div>
+    </section>
+
+    <!-- 4 Příjem -->
+    <section class="card">
+      <h2><b>4</b> Příjmy a závazky</h2>
+      <div class="grid">
+        <div>
+          <label for="prijem" class="req">Čistý měsíční příjem <small>(domácnost)</small></label>
+          <div class="unit"><input id="prijem" name="prijem" data-num inputmode="numeric" required><i>Kč</i></div>
+        </div>
+        <div>
+          <label for="typ_prijmu">Typ příjmu</label>
+          <select id="typ_prijmu" name="typ_prijmu">
+            <option value="">—</option>
+            <option>Zaměstnanec – doba neurčitá</option>
+            <option>Zaměstnanec – doba určitá</option>
+            <option>OSVČ</option>
+            <option>Jednatel s.r.o.</option>
+            <option>Kombinace</option>
+            <option>Jiné (důchod, mateřská…)</option>
+          </select>
+        </div>
+        <div>
+          <label for="pocet_zadatelu">Počet žadatelů</label>
+          <select id="pocet_zadatelu" name="pocet_zadatelu">
+            <option>1</option><option>2</option><option>3</option><option>4</option>
+          </select>
+        </div>
+        <div>
+          <label for="zavazky">Současné splátky <small>(měsíčně)</small></label>
+          <div class="unit"><input id="zavazky" name="zavazky" data-num inputmode="numeric" placeholder="0"><i>Kč</i></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 Poznámka -->
+    <section class="card">
+      <h2><b>5</b> Poznámka</h2>
+      <label for="poznamka">Co dalšího je dobré vědět</label>
+      <textarea id="poznamka" name="poznamka" placeholder="Např. má předschválenou hypotéku jinde, chce zavolat po 17:00…"></textarea>
+    </section>
+
+    <!-- 6 Souhrn + odeslání -->
+    <section class="card">
+      <h2><b>6</b> Souhrn a odeslání</h2>
+      <p class="hint" style="margin:0 0 10px">Takto se uloží jako poznámka u kontaktu:</p>
+      <pre class="sum" id="sum"></pre>
+      <div class="send" style="margin-top:18px">
+        <div>
+          <label for="kod" class="req">Přístupový kód</label>
+          <input id="kod" type="password" autocomplete="off" required>
+        </div>
+        <button class="btn" id="btn" type="submit">Odeslat do GHL</button>
+      </div>
+      <div class="msg" id="msg" role="alert"></div>
+    </section>
+  </form>
+
+  <section class="done card">
+    <div class="ok">✓</div>
+    <h2>Odesláno</h2>
+    <p id="doneText">Klient je předaný do GHL.</p>
+    <button class="btn" id="again" type="button">Vyplnit dalšího klienta</button>
+  </section>
+</main>
+<p class="foot">Interní nástroj Imperial Vision · neindexuje se</p>
+
+<script>
+/* ===== NASTAVENÍ ===== */
+window.IV_CONFIG = {
+  // Adresa webhooku z GHL workflow „Formulář poradce“. Dokud je prázdná, formulář nic neodešle
+  // a jen vypíše data do konzole (vývojový režim).
+  leadEndpoint: "",
+  // SHA-256 přístupového kódu (ne kód samotný). Jak ho spočítat: viz README.
+  accessCodeHash: "",
+  // Nepovinné: seznam poradců pro našeptávač.
+  poradci: [],
+  source: "formular-poradce"
+};
+</script>
+<script>
+(function () {
+  "use strict";
+  var CFG = window.IV_CONFIG, f = document.getElementById("f"), $ = function (id) { return document.getElementById(id); };
+  var store = { get: function (k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
+                set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  var sess = { get: function (k) { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } },
+               set: function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} } };
+
+  /* našeptávač poradců + zapamatování */
+  (CFG.poradci || []).forEach(function (n) { var o = document.createElement("option"); o.value = n; $("poradci").appendChild(o); });
+  $("poradce").value = store.get("iv_poradce");
+  $("kod").value = sess.get("iv_kod");
+  function who() { $("whoLabel").textContent = $("poradce").value ? "Poradce: " + $("poradce").value : ""; }
+  who();
+
+  /* čísla: formát s mezerami, odesílají se jen číslice */
+  function digits(v) { return String(v || "").replace(/[^\d]/g, ""); }
+  function fmt(n) { return n === "" ? "" : Number(n).toLocaleString("cs-CZ"); }
+  function num(id) { var d = digits($(id).value); return d === "" ? null : Number(d); }
+  f.querySelectorAll("[data-num]").forEach(function (el) {
+    el.addEventListener("input", function () {
+      var d = digits(el.value), pos = el.value.length - el.selectionStart;
+      el.value = fmt(d);
+      var p = Math.max(0, el.value.length - pos); try { el.setSelectionRange(p, p); } catch (e) {}
+    });
+  });
+
+  /* telefon v mezinárodním tvaru */
+  function phone() {
+    var raw = $("phone_local").value.trim(), cc = $("phone_cc").value;
+    if (!raw) return "";
+    var s = raw.replace(/[\s\-().\/]/g, "");
+    if (s.indexOf("00") === 0) s = "+" + s.slice(2);
+    if (s.charAt(0) === "+") return s;
+    if (!cc) return s; // „jiná“ – musí napsat s předvolbou
+    if (cc === "+420" && /^420\d{9}$/.test(s)) return "+" + s;
+    return cc + s.replace(/^0+/, "");
+  }
+  function phoneOk(p) { return !p || /^\+\d{8,15}$/.test(p); }
+
+  /* výpočty */
+  function calc() {
+    var out = [], cena = num("cena_nemovitosti"), uver = num("vyse_uveru"), prijem = num("prijem"), zav = num("zavazky") || 0;
+    if (cena && uver) out.push("LTV " + Math.round(uver / cena * 100) + " %");
+    if (cena && uver && !num("vlastni_zdroje") && cena > uver) out.push("Chybí vlastní zdroje: " + fmt(cena - uver) + " Kč");
+    if (uver && prijem) out.push("Úvěr / roční příjem: " + (uver / (prijem * 12)).toFixed(1).replace(".", ",") + "×");
+    if (prijem && zav) out.push("Stávající splátky: " + Math.round(zav / prijem * 100) + " % příjmu");
+    return out;
+  }
+
+  /* souhrn jako prostý text */
+  function txt(id) { var el = $(id); return el ? el.value.trim() : ""; }
+  function summary() {
+    var L = [], add = function (k, v, u) { if (v !== "" && v !== null && v !== undefined) L.push(k + ": " + v + (u ? " " + u : "")); };
+    L.push("FORMULÁŘ PORADCE – " + new Date().toLocaleString("cs-CZ"));
+    add("Poradce", txt("poradce"));
+    L.push("");
+    add("Klient", (txt("first_name") + " " + txt("last_name")).trim());
+    add("Telefon", phone()); add("E-mail", txt("email"));
+    L.push("");
+    add("Účel", txt("ucel_uveru")); add("Nemovitost", txt("typ_nemovitosti"));
+    add("Cena nemovitosti", fmt(digits(txt("cena_nemovitosti"))), digits(txt("cena_nemovitosti")) ? "Kč" : "");
+    add("Výše úvěru", fmt(digits(txt("vyse_uveru"))), digits(txt("vyse_uveru")) ? "Kč" : "");
+    add("Vlastní zdroje", fmt(digits(txt("vlastni_zdroje"))), digits(txt("vlastni_zdroje")) ? "Kč" : "");
+    add("Splatnost", digits(txt("splatnost_let")), digits(txt("splatnost_let")) ? "let" : "");
+    add("Termín", txt("termin"));
+    L.push("");
+    add("Čistý příjem", fmt(digits(txt("prijem"))), digits(txt("prijem")) ? "Kč/měs." : "");
+    add("Typ příjmu", txt("typ_prijmu")); add("Počet žadatelů", txt("pocet_zadatelu"));
+    add("Současné splátky", fmt(digits(txt("zavazky"))), digits(txt("zavazky")) ? "Kč/měs." : "");
+    var c = calc(); if (c.length) { L.push(""); L.push("Orientačně: " + c.join(" · ")); }
+    if (txt("poznamka")) { L.push(""); L.push("Poznámka:"); L.push(txt("poznamka")); }
+    return L.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+  function refresh() {
+    $("sum").textContent = summary();
+    var c = calc(); $("calc").innerHTML = c.map(function (s) { return "<div>" + s + "</div>"; }).join("");
+    who();
+  }
+  f.addEventListener("input", function (e) {
+    if (e.target.classList) e.target.classList.remove("bad");
+    if (e.target.id === "phone_local" || e.target.id === "email") { $("phone_local").classList.remove("bad"); $("email").classList.remove("bad"); }
+    refresh();
+  });
+  f.addEventListener("change", refresh);
+  refresh();
+
+  /* kód */
+  function sha256(s) {
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function (b) {
+      return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    });
+  }
+
+  function showMsg(text, cls) { var m = $("msg"); m.className = "msg " + (cls || "err"); m.textContent = text; }
+  function hideMsg() { $("msg").className = "msg"; }
+
+  function validate() {
+    var bad = [];
+    f.querySelectorAll(".bad").forEach(function (el) { el.classList.remove("bad"); });
+    ["poradce", "first_name", "ucel_uveru", "vyse_uveru", "prijem"].forEach(function (id) { if (!txt(id)) bad.push(id); });
+    var p = phone(), e = txt("email");
+    if (!p && !e) bad.push("phone_local", "email");
+    if (!phoneOk(p)) bad.push("phone_local");
+    if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) bad.push("email");
+    if (!txt("kod")) bad.push("kod");
+    bad.forEach(function (id) { $(id).classList.add("bad"); });
+    if (bad.length) { $(bad[0]).focus(); }
+    return bad.length === 0;
+  }
+
+  function payload() {
+    var p = new URLSearchParams(location.search);
+    var first = txt("first_name"), last = txt("last_name");
+    return {
+      poradce: txt("poradce"),
+      first_name: first, last_name: last, name: (first + " " + last).trim(),
+      phone: phone(), email: txt("email"),
+      ucel_uveru: txt("ucel_uveru"), typ_nemovitosti: txt("typ_nemovitosti"),
+      cena_nemovitosti: digits(txt("cena_nemovitosti")), vyse_uveru: digits(txt("vyse_uveru")),
+      vlastni_zdroje: digits(txt("vlastni_zdroje")), splatnost_let: digits(txt("splatnost_let")),
+      termin: txt("termin"),
+      prijem: digits(txt("prijem")), typ_prijmu: txt("typ_prijmu"), pocet_zadatelu: txt("pocet_zadatelu"),
+      zavazky: digits(txt("zavazky")),
+      poznamka: txt("poznamka"),
+      summary: summary(),
+      pristupovy_kod: txt("kod"),
+      source: CFG.source || "formular-poradce",
+      page_url: location.href.split("#")[0].split("?")[0],
+      submitted_at: new Date().toISOString(),
+      utm_source: p.get("utm_source") || ""
+    };
+  }
+
+  f.addEventListener("submit", function (ev) {
+    ev.preventDefault(); hideMsg();
+    if (!validate()) { showMsg("Doplňte prosím zvýrazněná pole. Telefon nebo e-mail musí být vyplněný."); return; }
+    var btn = $("btn"); btn.disabled = true; btn.textContent = "Odesílám…";
+    var reset = function () { btn.disabled = false; btn.textContent = "Odeslat do GHL"; };
+
+    var check = CFG.accessCodeHash ? sha256(txt("kod")) : Promise.resolve(null);
+    check.then(function (h) {
+      if (CFG.accessCodeHash && h !== CFG.accessCodeHash.toLowerCase()) {
+        $("kod").classList.add("bad"); $("kod").focus(); reset(); showMsg("Nesprávný přístupový kód."); return;
+      }
+      sess.set("iv_kod", txt("kod"));
+      store.set("iv_poradce", txt("poradce"));
+      var data = payload();
+
+      if (!CFG.leadEndpoint) {
+        console.info("IV formulář – vývojový režim, data k odeslání:", data);
+        console.table(Object.keys(data).map(function (k) { return { pole: k, hodnota: data[k] }; }));
+        reset(); showMsg("Vývojový režim: webhook ještě není nastavený, nic se neodeslalo. Data jsou v konzoli prohlížeče (F12).", "dev");
+        return;
+      }
+      fetch(CFG.leadEndpoint, {
+        method: "POST", mode: "no-cors", credentials: "omit",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+        body: new URLSearchParams(data).toString()
+      }).then(function () {
+        $("doneText").textContent = (data.name || "Klient") + " je předaný do GHL.";
+        document.body.classList.add("is-done"); window.scrollTo({ top: 0, behavior: "smooth" }); reset();
+      }).catch(function () {
+        reset(); showMsg("Odeslání se nepovedlo (nejspíš výpadek připojení). Data zůstala ve formuláři, zkuste to znovu.");
+      });
+    });
+  });
+
+  $("again").addEventListener("click", function () {
+    var keep = txt("poradce"), kod = txt("kod");
+    f.reset(); $("poradce").value = keep; $("kod").value = kod; $("phone_cc").value = "+420";
+    document.body.classList.remove("is-done"); hideMsg(); refresh(); $("first_name").focus();
+  });
+})();
+</script>
+</body>
+</html>

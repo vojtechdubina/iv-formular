@@ -344,8 +344,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 window.IV_CONFIG = {
   // Adresa webhooku z GHL workflow „Formulář poradce – příjem dat“. Prázdná = vývojový režim (nic se neodešle).
   leadEndpoint: "",
-  // Adresa webhooku z GHL workflow „Formulář poradce – schůzka v kalendáři“. Volá se jen při vyplněném termínu schůzky.
-  appointmentEndpoint: "",
   // SHA-256 přístupového kódu (ne kód samotný). Jak ho spočítat: viz README. Prázdné = bez kontroly v prohlížeči.
   accessCodeHash: "",
   // Nepovinné: seznam poradců pro našeptávač.
@@ -625,7 +623,7 @@ window.IV_CONFIG = {
       first_name: first, last_name: last, name: (first + " " + last).trim(),
       phone: phone(), email: txt("email"),
       vysledek: radio("vysledek"),
-      dalsi_krok: dk ? dt(dk) : "", dalsi_krok_iso: dk ? new Date(dk).toISOString() : "", dalsi_krok_ghl: dk ? ghlDate(dk) : "",
+      dalsi_krok: dk ? dt(dk) : "", dalsi_krok_iso: dk ? new Date(dk).toISOString() : "", dalsi_krok_ghl: dk ? ghlDate(dk) : "-",
       ucel: txt("ucel"), castka: digits(txt("castka")), splatnost_let: digits(txt("splatnost_let")), termin: txt("termin"),
       cena_nemovitosti: digits(txt("cena_nemovitosti")), vlastni_zdroje: digits(txt("vlastni_zdroje")),
       pocet_uveru: String(m.loans.length), uvery: m.loans.map(loanLine).join("\n"),
@@ -670,9 +668,7 @@ window.IV_CONFIG = {
           body: new URLSearchParams(data).toString()
         });
       };
-      var calls = [post(CFG.leadEndpoint)];
-      if (CFG.appointmentEndpoint && data.dalsi_krok_ghl) calls.push(post(CFG.appointmentEndpoint));
-      Promise.all(calls).then(function () {
+      post(CFG.leadEndpoint).then(function () {
         $("doneText").textContent = (data.name || "Klient") + " – " + data.vysledek + ". Údaje jsou odeslané do GHL.";
         document.body.classList.add("is-done"); window.scrollTo({ top: 0, behavior: "smooth" }); reset();
       }).catch(function () {

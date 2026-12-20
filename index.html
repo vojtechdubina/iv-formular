@@ -25,9 +25,8 @@ h1,h2,h3{letter-spacing:-.025em;line-height:1.15;margin:0;font-weight:600}
 .head span{font-weight:700;font-size:14px;color:var(--mut);border-left:1px solid var(--line);padding-left:10px}
 .head .who{margin-left:auto;font-size:13px;color:var(--mut);border:0;padding:0;font-weight:500}
 .band{height:6px;background:var(--grad)}
-.intro{padding:28px 0 4px}
+.intro{padding:24px 0 0}
 .intro h1{font-size:clamp(26px,4.2vw,38px);font-weight:700}
-.intro p{color:var(--mut);margin:6px 0 0}
 
 form{padding:16px 0 48px}
 .card{background:#fff;border:1px solid var(--line);border-radius:var(--rl);padding:22px;margin:0 0 16px}
@@ -39,11 +38,12 @@ form{padding:16px 0 48px}
 @media(max-width:620px){.grid{grid-template-columns:1fr}.card{padding:18px}}
 
 /* z dotazníku */
-.known{background:linear-gradient(180deg,#fff,#fdf7f6);border-color:#efd3cf}
-.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 18px;margin:0}
-.kv div{padding:6px 0;border-bottom:1px dashed #eadedc}
-.kv dt{font-size:12px;color:var(--mut);margin:0}
-.kv dd{margin:2px 0 0;font-weight:600;font-size:15px}
+.known{background:linear-gradient(180deg,#fff,#fdf7f6);border-color:#efd3cf;padding:16px 20px}
+.known h2{margin-bottom:8px;font-size:17px}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0 16px;margin:0}
+.kv div{padding:4px 0;border-bottom:1px dashed #eadedc}
+.kv dt{font-size:11px;color:var(--mut);margin:0;line-height:1.3}
+.kv dd{margin:0;font-weight:600;font-size:14px;line-height:1.35}
 .kv .warn dd{color:var(--g)}
 .quote{margin:12px 0 0;padding:10px 12px;background:#fff;border-left:3px solid var(--g);border-radius:4px;font-size:15px}
 
@@ -60,6 +60,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 .unit i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mut);font-size:14px;pointer-events:none}
 .tel{display:grid;grid-template-columns:110px 1fr;gap:8px}
 .hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.inc-other{margin-top:6px;padding:8px 10px;font-size:14px}
 .calc{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .calc div{background:var(--gl);color:var(--gd);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
 .calc:empty{display:none}
@@ -91,7 +92,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 .dsti-tile small{display:block;font-size:13px;color:var(--mut)}
 
 /* výsledek hovoru – dlaždice */
-.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 @media(max-width:620px){.chips{grid-template-columns:1fr 1fr}}
 .chips label{margin:0;font-weight:600;font-size:14px;border:1.5px solid var(--line);border-radius:var(--r);padding:12px 10px;text-align:center;cursor:pointer;background:#fff;transition:all .15s}
 .chips input{position:absolute;opacity:0;pointer-events:none;width:auto}
@@ -130,8 +131,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 
 <main class="wrap">
   <div class="intro">
-    <h1 id="title">Nový klient</h1>
-    <p id="subtitle">Úvěry, refinancování a hypotéky. Vyplňte, co zjistíte z hovoru.</p>
+    <h1 id="title">Klient</h1>
   </div>
 
   <form id="f" novalidate autocomplete="off">
@@ -250,6 +250,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
         <div>
           <label for="typ_prijmu">Typ příjmu klienta</label>
           <select id="typ_prijmu" class="inc-type"></select>
+          <input id="typ_prijmu_jine" class="inc-other" placeholder="Jaký příjem?" hidden>
         </div>
         <div>
           <label for="prijem_dalsi">Další příjmy domácnosti <small>(partner, další členové; čistě)</small></label>
@@ -258,6 +259,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
         <div>
           <label for="typ_prijmu_dalsi">Typ dalších příjmů</label>
           <select id="typ_prijmu_dalsi" class="inc-type"></select>
+          <input id="typ_prijmu_dalsi_jine" class="inc-other" placeholder="Jaký příjem?" hidden>
         </div>
         <div>
           <label for="pocet_osob">Osob v domácnosti</label>
@@ -296,8 +298,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
       <div class="chips" id="vysledek">
         <label><input type="radio" name="vysledek" value="Schůzka domluvena"><span>Schůzka domluvena</span></label>
         <label><input type="radio" name="vysledek" value="Pošle podklady"><span>Pošle podklady</span></label>
-        <label><input type="radio" name="vysledek" value="Zavolat znovu"><span>Zavolat znovu</span></label>
-        <label><input type="radio" name="vysledek" value="Nedovoláno"><span>Nedovoláno</span></label>
         <label><input type="radio" name="vysledek" value="Nemá zájem"><span>Nemá zájem</span></label>
         <label><input type="radio" name="vysledek" value="Nesplňuje podmínky"><span>Nesplňuje podmínky</span></label>
       </div>
@@ -497,8 +497,8 @@ window.IV_CONFIG = {
     if ($("bonita").value) $("bonita").classList.add("pre");
 
     var rows = [
-      ["Cíl", H.cil], ["Chce půjčit", H.kolik], ["Má teď úvěr / kartu", H.uver], ["Zbývá splatit", H.zbyva],
-      ["Splátky měsíčně", H.spl], ["Počet půjček", H.poc], ["Úrok", H.urok], ["Typ příjmu", H.tp], ["Čistý příjem", H.prij],
+      ["Cíl", H.cil], ["Chce půjčit", H.kolik], ["Čistý příjem", H.prij], ["Typ příjmu", H.tp],
+      ["Má teď úvěr / kartu", H.uver], ["Počet půjček", H.poc], ["Zbývá splatit", H.zbyva], ["Splátky měsíčně", H.spl], ["Úrok", H.urok],
       ["Platební morálka", H.mor], ["Exekuce v posledním roce", H.exe, /^ano/i], ["Odklad splátek (2 měs.)", H.odk, /^ano/i],
       ["Zpoždění 3× za rok", H.zpo, /^ano/i], ["Kdy volat", H.cas]
     ].filter(function (r) { return r[1]; });
@@ -509,14 +509,14 @@ window.IV_CONFIG = {
     if (H.kom) { $("knownQuote").hidden = false; $("knownQuote").textContent = "„" + H.kom + "“"; }
     $("knownSrc").textContent = H.rek ? "reklama: " + H.rek : "";
     $("knownCard").hidden = rows.length === 0 && !H.kom;
-    var name = ((H.jm || "") + " " + (H.pr || "")).trim();
-    if (name) { $("title").textContent = name; document.title = name + " | Formulář poradce"; }
-    $("subtitle").textContent = "Údaje z GHL jsou předvyplněné. Doplňte, co zjistíte, a výsledek hovoru.";
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   /* ---------- hypoteční pole jen u hypoték ---------- */
   function hypo() { var on = /hypo/i.test(txt("ucel")); f.querySelectorAll(".hypo").forEach(function (el) { el.hidden = !on; }); }
+  function incOther() { ["typ_prijmu", "typ_prijmu_dalsi"].forEach(function (id) { $(id + "_jine").hidden = txt(id) !== "Jiné"; }); }
+  function incType(id) { return txt(id) === "Jiné" && txt(id + "_jine") ? "Jiné – " + txt(id + "_jine") : txt(id); }
+  function title() { var n = (txt("first_name") + " " + txt("last_name")).trim(); $("title").textContent = n || "Klient"; document.title = (n ? n + " | " : "") + "Formulář poradce"; }
 
   /* ---------- výpočty ---------- */
   function calc() {
@@ -547,8 +547,8 @@ window.IV_CONFIG = {
       L.push("Splátky celkem: " + fmt(m.splD) + " Kč/měs. (klient " + fmt(m.splK) + " Kč)" + (m.zust ? " · zbývá splatit " + fmt(m.zust) + " Kč" : "") + (m.limit ? " · limity karet/KTK " + fmt(m.limit) + " Kč" : ""));
     } else L.push("Stávající úvěry: žádné / nezjištěno");
     L.push("");
-    add("Příjem klienta", m.prijemK ? fmt(m.prijemK) + " Kč/měs." + (txt("typ_prijmu") ? " (" + txt("typ_prijmu") + ")" : "") : "");
-    add("Další příjmy domácnosti", num("prijem_dalsi") ? fmt(num("prijem_dalsi")) + " Kč/měs." + (txt("typ_prijmu_dalsi") ? " (" + txt("typ_prijmu_dalsi") + ")" : "") : "");
+    add("Příjem klienta", m.prijemK ? fmt(m.prijemK) + " Kč/měs." + (incType("typ_prijmu") ? " (" + incType("typ_prijmu") + ")" : "") : "");
+    add("Další příjmy domácnosti", num("prijem_dalsi") ? fmt(num("prijem_dalsi")) + " Kč/měs." + (incType("typ_prijmu_dalsi") ? " (" + incType("typ_prijmu_dalsi") + ")" : "") : "");
     add("Osob v domácnosti", txt("pocet_osob"));
     add("DSTI klienta", pct(m.dstiK)); add("DSTI domácnosti", pct(m.dstiD));
     add("Splácení", txt("bonita"));
@@ -563,7 +563,7 @@ window.IV_CONFIG = {
       (l.urok ? ", " + l.urok + " %" : "") + (l.kdo !== "Klient" ? ", splácí: " + l.kdo.toLowerCase() : "") + (l.refi ? " – REFINANCOVAT" : "");
   }
   function refresh() {
-    hypo(); who();
+    hypo(); who(); incOther(); title();
     var m = money();
     $("noLoans").hidden = m.loans.length > 0 || $("loans").children.length > 0;
     $("loanCount").textContent = $("loans").children.length ? $("loans").children.length + "×" : "";
@@ -626,8 +626,8 @@ window.IV_CONFIG = {
       zbyva_splatit: m.zust ? String(m.zust) : "", limity: m.limit ? String(m.limit) : "",
       splatky: m.loans.length ? String(m.splD) : "", splatky_klient: m.loans.length ? String(m.splK) : "",
       urok_max: m.maxUrok === null ? "" : String(m.maxUrok),
-      prijem: digits(txt("prijem")), typ_prijmu: txt("typ_prijmu"),
-      prijem_dalsi: digits(txt("prijem_dalsi")), typ_prijmu_dalsi: txt("typ_prijmu_dalsi"),
+      prijem: digits(txt("prijem")), typ_prijmu: incType("typ_prijmu"),
+      prijem_dalsi: digits(txt("prijem_dalsi")), typ_prijmu_dalsi: incType("typ_prijmu_dalsi"),
       prijem_domacnost: m.prijemD ? String(m.prijemD) : "", pocet_osob: txt("pocet_osob"),
       dsti_klient: m.dstiK === null ? "" : (Math.round(m.dstiK * 10) / 10).toString(),
       dsti_domacnost: m.dstiD === null ? "" : (Math.round(m.dstiD * 10) / 10).toString(),
@@ -674,7 +674,7 @@ window.IV_CONFIG = {
     var keep = txt("poradce"), kod = txt("kod");
     f.reset(); $("loans").innerHTML = ""; loanSeq = 0; $("poradce").value = keep; $("kod").value = kod; $("phone_cc").value = "+420"; $("contact_id").value = "";
     f.querySelectorAll(".pre").forEach(function (el) { el.classList.remove("pre"); });
-    $("knownCard").hidden = true; $("title").textContent = "Nový klient"; document.title = "Formulář poradce | Imperial Vision";
+    $("knownCard").hidden = true;
     document.body.classList.remove("is-done"); hideMsg(); refresh(); $("first_name").focus();
   });
 })();

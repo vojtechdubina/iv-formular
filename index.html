@@ -92,7 +92,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 .dsti-tile small{display:block;font-size:13px;color:var(--mut)}
 
 /* výsledek hovoru – dlaždice */
-.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 @media(max-width:620px){.chips{grid-template-columns:1fr 1fr}}
 .chips label{margin:0;font-weight:600;font-size:14px;border:1.5px solid var(--line);border-radius:var(--r);padding:12px 10px;text-align:center;cursor:pointer;background:#fff;transition:all .15s}
 .chips input{position:absolute;opacity:0;pointer-events:none;width:auto}
@@ -298,7 +298,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
       <div class="chips" id="vysledek">
         <label><input type="radio" name="vysledek" value="Schůzka domluvena"><span>Schůzka domluvena</span></label>
         <label><input type="radio" name="vysledek" value="Pošle podklady"><span>Pošle podklady</span></label>
-        <label><input type="radio" name="vysledek" value="Nemá zájem"><span>Nemá zájem</span></label>
         <label><input type="radio" name="vysledek" value="Nesplňuje podmínky"><span>Nesplňuje podmínky</span></label>
       </div>
       <div class="grid" style="margin-top:16px">

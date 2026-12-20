@@ -19,6 +19,7 @@ Celý web je jeden soubor `index.html`, bez buildu a bez závislostí.
 | `leadEndpoint` | Adresa webhooku z GHL. **Dokud je prázdná, formulář běží ve vývojovém režimu**: nic neodesílá a data vypíše do konzole (F12). |
 | `accessCodeHash` | SHA-256 přístupového kódu (ne kód samotný). |
 | `poradci` | Nepovinný seznam jmen pro našeptávač, např. `["Jan Novák", "Petra Malá"]`. |
+| `revolvingPct` | Kolik % z limitu kreditky/kontokorentu se počítá jako splátka, když není vyplněná (výchozí 5). |
 | `source` | Hodnota pole `source`, výchozí `formular-poradce`. |
 
 ### Jak spočítat hash kódu
@@ -37,34 +38,40 @@ Výsledný 64znakový řetězec vlož do `accessCodeHash`.
 
 Stejně jako ostatní weby: `POST`, `application/x-www-form-urlencoded`, `mode: "no-cors"`. Kvůli `no-cors` prohlížeč nevidí odpověď GHL. Hlášení „Odesláno“ znamená, že požadavek odešel, ne že ho GHL zpracovalo. Při ladění kontroluj **Execution logs** ve workflow.
 
+## Předvyplnění z GHL
+
+Workflow **Formulář poradce – odkaz u leadu** (spouští se po odeslání dotazníku Úspora, 2 min čeká, než se přiřadí owner) zapíše do pole kontaktu **Formulář poradce – odkaz** adresu ve tvaru:
+
+`https://…/iv-formular/#cid={{contact.id}}&por={{user.name}}&jm=…&tel=…&cil=…`
+
+Údaje jsou za `#`, takže se neposílají na server. Formulář je po načtení z adresy smaže. Poradce se vyplní podle ownera kontaktu.
+
 ## Pole, která formulář posílá
 
-Názvy jsou návrh. Až budou v GHL vytvořená vlastní pole, sjednoť názvy podle nich (stačí upravit funkci `payload()`).
+| Pole | Obsah |
+|---|---|
+| `contact_id` | ID kontaktu z GHL (prázdné u ručně zadaného klienta) |
+| `poradce` | owner kontaktu / kdo vyplnil |
+| `first_name`, `last_name`, `name`, `phone` (+420…), `email` | klient |
+| `vysledek` | výsledek hovoru |
+| `dalsi_krok`, `dalsi_krok_iso` | termín dalšího kontaktu (text / ISO) |
+| `ucel`, `castka`, `splatnost_let`, `termin` | co klient chce |
+| `cena_nemovitosti`, `vlastni_zdroje` | jen u hypoték |
+| `pocet_uveru`, `uvery` | počet a seznam stávajících úvěrů (text, řádek na úvěr) |
+| `splatky` | splátky celé domácnosti měsíčně |
+| `splatky_klient` | splátky klienta měsíčně |
+| `zbyva_splatit`, `limity`, `urok_max` | součty / nejvyšší úrok |
+| `prijem`, `typ_prijmu` | čistý příjem klienta |
+| `prijem_dalsi`, `typ_prijmu_dalsi` | další příjmy domácnosti |
+| `prijem_domacnost`, `pocet_osob` | příjem celé domácnosti, počet osob |
+| `dsti_klient`, `dsti_domacnost` | DSTI v % |
+| `bonita`, `poznamka` | |
+| `summary` | celý souhrn → poznámka u kontaktu |
+| `pristupovy_kod`, `source`, `submitted_at` | technické |
 
-| Pole | Obsah | Příklad |
-|---|---|---|
-| `poradce` | kdo formulář vyplnil | `Jan Novák` |
-| `first_name`, `last_name`, `name` | klient | `Petr`, `Svoboda`, `Petr Svoboda` |
-| `phone` | telefon s předvolbou | `+420777123456` |
-| `email` | e-mail | `petr@email.cz` |
-| `ucel_uveru` | účel | `Koupě nemovitosti` |
-| `typ_nemovitosti` | typ | `Byt` |
-| `cena_nemovitosti` | Kč, jen číslice | `5500000` |
-| `vyse_uveru` | Kč, jen číslice | `4400000` |
-| `vlastni_zdroje` | Kč, jen číslice | `1100000` |
-| `splatnost_let` | roky | `30` |
-| `termin` | kdy potřebuje peníze | `Do 3 měsíců` |
-| `prijem` | čistý měsíční příjem domácnosti, Kč | `85000` |
-| `typ_prijmu` | typ příjmu | `OSVČ` |
-| `pocet_zadatelu` | 1–4 | `2` |
-| `zavazky` | současné měsíční splátky, Kč | `6000` |
-| `poznamka` | volná poznámka poradce | |
-| `summary` | celý souhrn jako prostý text → poznámka u kontaktu | |
-| `pristupovy_kod` | kód zadaný poradcem, ke kontrole ve workflow | |
-| `source` | `formular-poradce` | |
-| `page_url`, `submitted_at`, `utm_source` | technické údaje | |
+**DSTI:** klient = splátky úvěrů „Klient“ + „Společně“ / čistý příjem klienta. Domácnost = všechny splátky / příjem klienta + další příjmy domácnosti. U kreditky a kontokorentu bez vyplněné splátky se počítá `revolvingPct` % z limitu (výchozí 5 %, mění se v `IV_CONFIG`).
 
-Povinné ve formuláři: poradce, jméno, telefon **nebo** e-mail, účel, výše úvěru, příjem, přístupový kód.
+Povinné ve formuláři: poradce, jméno, telefon **nebo** e-mail, výsledek hovoru, přístupový kód.
 
 ## Telefon
 

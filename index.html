@@ -344,6 +344,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 window.IV_CONFIG = {
   // Adresa webhooku z GHL workflow „Formulář poradce – příjem dat“. Prázdná = vývojový režim (nic se neodešle).
   leadEndpoint: "",
+  // Adresa webhooku z GHL workflow „Formulář poradce – schůzka v kalendáři“. Volá se jen při vyplněném termínu schůzky.
+  appointmentEndpoint: "",
   // SHA-256 přístupového kódu (ne kód samotný). Jak ho spočítat: viz README. Prázdné = bez kontroly v prohlížeči.
   accessCodeHash: "",
   // Nepovinné: seznam poradců pro našeptávač.
@@ -605,6 +607,7 @@ window.IV_CONFIG = {
     if (!phoneOk(p)) bad.push("phone_local");
     if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) bad.push("email");
     if (!radio("vysledek")) bad.push("vysledek");
+    if (radio("vysledek") === "Zadání žádosti" && !txt("dalsi_krok")) bad.push("dalsi_krok");
     if (!txt("kod")) bad.push("kod");
     bad.forEach(function (id) { $(id).classList.add("bad"); });
     if (bad.length) { var b = $(bad[0]); (b.querySelector("input") || b).focus(); b.scrollIntoView({ block: "center", behavior: "smooth" }); }
@@ -645,7 +648,7 @@ window.IV_CONFIG = {
 
   f.addEventListener("submit", function (ev) {
     ev.preventDefault(); hideMsg();
-    if (!validate()) { showMsg("Doplňte zvýrazněná pole: poradce, jméno, telefon nebo e-mail, výsledek hovoru a kód."); return; }
+    if (!validate()) { showMsg("Doplňte zvýrazněná pole: poradce, jméno, telefon nebo e-mail, výsledek hovoru a kód. U „Zadání žádosti“ i termín schůzky."); return; }
     var btn = $("btn"); btn.disabled = true; btn.textContent = "Ukládám…";
     var reset = function () { btn.disabled = false; btn.textContent = "Uložit do GHL"; };
     var check = CFG.accessCodeHash ? sha256(txt("kod")) : Promise.resolve(null);
@@ -660,11 +663,16 @@ window.IV_CONFIG = {
         reset(); showMsg("Vývojový režim: webhook ještě není nastavený, nic se neodeslalo. Data jsou v konzoli prohlížeče (F12).", "dev");
         return;
       }
-      fetch(CFG.leadEndpoint, {
-        method: "POST", mode: "no-cors", credentials: "omit",
-        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-        body: new URLSearchParams(data).toString()
-      }).then(function () {
+      var post = function (url) {
+        return fetch(url, {
+          method: "POST", mode: "no-cors", credentials: "omit",
+          headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+          body: new URLSearchParams(data).toString()
+        });
+      };
+      var calls = [post(CFG.leadEndpoint)];
+      if (CFG.appointmentEndpoint && data.dalsi_krok_ghl) calls.push(post(CFG.appointmentEndpoint));
+      Promise.all(calls).then(function () {
         $("doneText").textContent = (data.name || "Klient") + " – " + data.vysledek + ". Údaje jsou odeslané do GHL.";
         document.body.classList.add("is-done"); window.scrollTo({ top: 0, behavior: "smooth" }); reset();
       }).catch(function () {

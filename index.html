@@ -358,7 +358,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
           <select id="zkusebni"><option value="">—</option><option>Ne</option><option>Zkušební doba</option><option>Výpovědní doba</option></select>
         </div>
         <div>
-          <label for="hypo_ss">Má hypotéku nebo úvěr ze stavebka?</label>
+          <label for="hypo_ss">Má hypotéku?</label>
           <select id="hypo_ss"><option value="">—</option><option>Ne</option><option>Ano</option></select>
         </div>
         <div>
@@ -1090,7 +1090,7 @@ window.IV_CONFIG = {
     add("Splácení", txt("bonita"));
     add("Kalkulačka", kalkLine());
     add("Věk", txt("vek")); add("Pobyt", txt("pobyt")); add("V práci (měs.)", txt("zam_mesicu")); add("Zkušební/výpovědní doba", txt("zkusebni"));
-    add("Hypotéka / stavebko", txt("hypo_ss")); add("Zamítnuté žádosti za 3 měs.", txt("zamitnuto")); add("Bydlení", txt("bydleni"));
+    add("Hypotéka", txt("hypo_ss")); add("Zamítnuté žádosti za 3 měs.", txt("zamitnuto")); add("Bydlení", txt("bydleni"));
     var evt = evText(); if (evt) { L.push(""); L.push(evt); }
     var c = calc(); if (c.length) { L.push(""); L.push("Orientačně: " + c.join(" · ")); }
     if (txt("poznamka")) { L.push(""); L.push("Poznámka:"); L.push(txt("poznamka")); }

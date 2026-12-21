@@ -928,8 +928,9 @@ window.IV_CONFIG = {
       if (B && p.typ !== "ss") incomeCheck(B, inc, I, dalsi, why, notes);
       if (p.typ === "ss") {
         var cestne = p.ucelCestne && I.refi && P <= I.zustUsed; // čisté refinancování: účel bydlení stačí čestným prohlášením
-        if (!I.byd && !cestne) why.push(p.ucelCestne ? "navýšení / nové peníze jen s doloženým účelem bydlení" : "jen na bydlení (refinancuje jen úvěry na bydlení)");
+        if (!I.byd && !p.ucelCestne) why.push("jen na bydlení (refinancuje jen úvěry na bydlení)");
         if (!I.byd && cestne) notes.push("účel bydlení stačí čestným prohlášením, bez navýšení");
+        if (!I.byd && p.ucelCestne && !cestne) notes.push(I.refi ? "refinancování stačí čestným prohlášením, navýšení jen s doloženým účelem bydlení" : "nové peníze jen s doloženým účelem bydlení");
         if (registr) why.push("registry musí být čisté");
       }
       else { if (suKO) why.push("4+ zamítnutí za 3 měsíce"); if (p.bydleni && !I.byd) why.push("jen na bydlení"); }

@@ -100,6 +100,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 .saved-note{margin:16px 0 0;padding:12px 16px;border-radius:var(--r);background:#eef6ee;color:#245c2a;font-size:14px;font-weight:600}
 .dsti-tile.neg strong{color:#b3261e}
 .dsti-tile.pos{background:#eef6ee}
+.dsti.dsti4{grid-template-columns:1fr 1fr}
+.dsti-tile small.po{margin-top:6px;padding-top:6px;border-top:1px solid rgba(0,0,0,.08);font-weight:600;color:var(--ink)}
+.dsti-tile small.po.minus{color:#b3261e}
+@media(max-width:520px){.dsti.dsti4{grid-template-columns:1fr}}
 .dsti-tile.pos span,.dsti-tile.pos strong{color:#245c2a}
 .kalk{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
 .kalk-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
@@ -320,7 +324,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
           </select>
         </div>
       </div>
-      <div class="dsti">
+      <div class="dsti dsti4">
         <div class="dsti-tile">
           <span>DSTI klienta</span>
           <strong id="dstiK">–</strong>
@@ -331,10 +335,17 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
           <strong id="dstiD">–</strong>
           <small id="dstiDd">všechny splátky / příjmy domácnosti</small>
         </div>
+        <div class="dsti-tile">
+          <span>Celkové zatížení</span>
+          <strong id="zat">–</strong>
+          <small id="zatd">(splátky + výdaje) / příjmy</small>
+          <small class="po" id="zatPo" hidden></small>
+        </div>
         <div class="dsti-tile" id="zbyvaTile">
           <span>Zbývá po výdajích</span>
           <strong id="zbyva">–</strong>
           <small id="zbyvad">příjmy − splátky − výdaje</small>
+          <small class="po" id="zbyvaPo" hidden></small>
         </div>
       </div>
       <div class="full calc" id="calc"></div>
@@ -721,6 +732,15 @@ window.IV_CONFIG = {
   f.querySelector("#kalk .seg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { $("kalk_mode").value = b.dataset.k; refresh(); } });
   $("kalk_castka").addEventListener("input", function () { $("kalk_manual").value = "1"; });
   $("kalkSrc").addEventListener("click", function (e) { if (e.target.hasAttribute("data-kreset")) { $("kalk_manual").value = ""; refresh(); } });
+  function poKalk() { // zatížení a zbytek po nahrazení splátek novou splátkou z kalkulačky
+    var m = money(), k = kalk(), r = { zat: null, zatPo: null, zbyvaPo: null, splPo: null };
+    if (m.prijemD && m.vydaje) r.zat = (m.splD + m.vydaje) / m.prijemD * 100;
+    if (k.pay !== null) {
+      r.splPo = m.splD - k.now + k.pay;
+      if (m.prijemD && m.vydaje) { r.zatPo = (r.splPo + m.vydaje) / m.prijemD * 100; r.zbyvaPo = m.prijemD - r.splPo - m.vydaje; }
+    }
+    return r;
+  }
   function kalkLine() {
     var k = kalk(); if (k.pay === null) return "";
     return k.name + ": úvěr " + fmt(k.P) + " Kč, " + doba(k.n) + ", " + String(k.rate).replace(".", ",") + " % → splátka " + fmt(k.pay) + " Kč/měs." +
@@ -780,6 +800,9 @@ window.IV_CONFIG = {
     add("Výdaje – ostatní", m.vydOstatni ? fmt(m.vydOstatni) + " Kč/měs." : "");
     if (m.vydaje) add("Výdaje celkem vč. splátek", fmt(m.vydajeCelkem) + " Kč/měs.");
     if (m.zbyva !== null) add("Zbývá po výdajích", fmt(m.zbyva) + " Kč/měs.");
+    var pk = poKalk();
+    if (pk.zat !== null) add("Celkové zatížení (splátky + výdaje)", pct(pk.zat) + (pk.zatPo !== null ? " · po " + kalk().name.toLowerCase() + " " + pct(pk.zatPo) : ""));
+    if (pk.zbyvaPo !== null) add("Zbývá po výdajích po " + kalk().name.toLowerCase(), fmt(pk.zbyvaPo) + " Kč/měs.");
     add("DSTI klienta", pct(m.dstiK)); add("DSTI domácnosti", pct(m.dstiD));
     add("Splácení", txt("bonita"));
     add("Kalkulačka", kalkLine());
@@ -808,6 +831,12 @@ window.IV_CONFIG = {
     $("zbyva").textContent = m.zbyva === null ? "–" : fmt(m.zbyva) + " Kč";
     $("zbyvad").textContent = m.vydaje ? "výdaje " + fmt(m.vydaje) + " + splátky " + fmt(m.splD) + " = " + fmt(m.vydajeCelkem) + " Kč" : "zadejte výdaje domácnosti";
     $("zbyvaTile").classList.toggle("neg", m.zbyva !== null && m.zbyva < 0);
+    var pk = poKalk(), kn = kalk().name;
+    $("zat").textContent = pk.zat === null ? "–" : pct(pk.zat);
+    $("zatd").textContent = pk.zat === null ? "zadejte příjmy a výdaje" : "(splátky " + fmt(m.splD) + " + výdaje " + fmt(m.vydaje) + ") / " + fmt(m.prijemD) + " Kč";
+    $("zatPo").hidden = pk.zatPo === null; if (pk.zatPo !== null) $("zatPo").textContent = "Po " + (kn === "Trinity" ? "Trinity" : "refinancování") + ": " + pct(pk.zatPo);
+    $("zbyvaPo").hidden = pk.zbyvaPo === null;
+    if (pk.zbyvaPo !== null) { $("zbyvaPo").textContent = "Po " + (kn === "Trinity" ? "Trinity" : "refinancování") + ": " + (pk.zbyvaPo < 0 ? "−" : "") + fmt(Math.abs(pk.zbyvaPo)) + " Kč"; $("zbyvaPo").classList.toggle("minus", pk.zbyvaPo < 0); }
     $("sum").textContent = summary();
     $("calc").innerHTML = calc().map(function (s) { return "<div>" + s + "</div>"; }).join("");
   }
@@ -873,6 +902,9 @@ window.IV_CONFIG = {
       bonita: txt("bonita"),
       kalkulacka: kalkLine(), kalk_splatka: (function () { var k = kalk(); return k.pay === null ? "" : String(k.pay); })(),
       kalk_uspora: (function () { var k = kalk(); return k.save === null ? "" : String(k.save); })(),
+      zatizeni: (function () { var p = poKalk(); return p.zat === null ? "" : (Math.round(p.zat * 10) / 10).toString(); })(),
+      zatizeni_po: (function () { var p = poKalk(); return p.zatPo === null ? "" : (Math.round(p.zatPo * 10) / 10).toString(); })(),
+      zbyva_po_kalkulacce: (function () { var p = poKalk(); return p.zbyvaPo === null ? "" : String(p.zbyvaPo); })(),
       poznamka: txt("poznamka"),
       summary: summary(),
       pristupovy_kod: txt("kod"),

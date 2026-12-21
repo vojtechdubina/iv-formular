@@ -560,9 +560,9 @@ window.IV_CONFIG = {
     // stavební spoření – jen na bydlení, registry bez negativního záznamu (příjmy podle typu se u nich zatím nekontrolují)
     { id: "mp", banka: "Modrá pyramida", nazev: "Půjčka na bydlení", typ: "ss", min: 20000, max: 2500000, maxMes: c(180), vekKonec: 70, konsolidace: true, bezUcelu: true, sazba: "kalk",
       dstiMax: function (n) { return n > 240 ? 40 : n > 180 ? 45 : 60; } },
-    { id: "rsts-reko", banka: "Raiffeisen SS", nazev: "REKOpůjčka", typ: "ss", min: 50000, max: 2500000, maxMes: c(240), vekKonec: 72, konsolidace: true, bezUcelu: true, sazba: "kalk",
+    { id: "rsts-reko", banka: "Raiffeisen SS", nazev: "REKOpůjčka", typ: "ss", ucelCestne: true, min: 50000, max: 2500000, maxMes: c(240), vekKonec: 72, konsolidace: true, bezUcelu: true, sazba: "kalk",
       dstiMax: function () { return 65; }, dstiOk: function () { return 45; } },
-    { id: "cs-burinka", banka: "Stavební spořitelna ČS", nazev: "Úvěr od Buřinky", typ: "ss", min: 40000, max: 2500000, maxMes: function (P) { return P > 1000000 ? 300 : 240; }, vekKonec: 74.9, konsolidace: true, bezUcelu: true, sazba: "kalk",
+    { id: "cs-burinka", banka: "Stavební spořitelna ČS", nazev: "Úvěr od Buřinky", typ: "ss", ucelCestne: true, min: 40000, max: 2500000, maxMes: function (P) { return P > 1000000 ? 300 : 240; }, vekKonec: 74.9, konsolidace: true, bezUcelu: true, sazba: "kalk",
       dstiMax: function () { return 60; }, dstiOk: function () { return 45; } }
   ];
 
@@ -926,7 +926,12 @@ window.IV_CONFIG = {
       var why = [], notes = [];
       var B = (window.IV_BANKY || {})[p.banka];
       if (B && p.typ !== "ss") incomeCheck(B, inc, I, dalsi, why, notes);
-      if (p.typ === "ss") { if (!I.byd) why.push("jen na bydlení"); if (registr) why.push("registry musí být čisté"); }
+      if (p.typ === "ss") {
+        var cestne = p.ucelCestne && I.refi && P <= I.zustUsed; // čisté refinancování: účel bydlení stačí čestným prohlášením
+        if (!I.byd && !cestne) why.push(p.ucelCestne ? "navýšení / nové peníze jen s doloženým účelem bydlení" : "jen na bydlení (refinancuje jen úvěry na bydlení)");
+        if (!I.byd && cestne) notes.push("účel bydlení stačí čestným prohlášením, bez navýšení");
+        if (registr) why.push("registry musí být čisté");
+      }
       else { if (suKO) why.push("4+ zamítnutí za 3 měsíce"); if (p.bydleni && !I.byd) why.push("jen na bydlení"); }
       if (I.refi && !p.konsolidace) why.push("neumí sloučit stávající úvěry");
       if (!I.refi && !p.bezUcelu) why.push("jen na sloučení úvěrů");

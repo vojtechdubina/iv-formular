@@ -348,6 +348,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
           <select id="pobyt"><option value="">—</option><option>Občan ČR</option><option>Občan SR</option><option>EU – trvalý pobyt</option><option>EU – přechodný pobyt</option><option>Mimo EU – trvalý pobyt</option><option>Mimo EU – bez trvalého pobytu</option></select>
         </div>
         <div>
+          <label for="prijem_odkud">Příjem žadatele je</label>
+          <select id="prijem_odkud"><option value="">—</option><option>Z ČR</option><option>Ze zahraničí</option></select>
+        </div>
+        <div>
           <label for="zam_mesicu">V současné práci / podnikání</label>
           <div class="unit"><input id="zam_mesicu" inputmode="numeric" maxlength="3"><i>měs.</i></div>
         </div>
@@ -568,21 +572,21 @@ window.IV_CONFIG = {
      Hodnoty: "ano" = bere, "ne" = nebere, "doplnek" = jen vedle jiného příjmu, "podm" = bere s podmínkou (formulář upozorní).
      zkus / vyp = zkušební / výpovědní doba; minZam / minOsvc = min. měsíců v práci / v podnikání; minPrijem = min. čistý příjem. */
   window.IV_BANKY = {
-    "ČS":        { neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "ano", rp: "doplnek", dpp: "doplnek", zkus: "ne", vyp: "ne", minZam: 4, minOsvc: 12, minPrijem: 7500,
-                   pozn: { urcita: "do 300 000 Kč smlouva sjednaná na 12 měs., nad 300 000 Kč trvá 12 měs.", duchod: "starobní důchod nelze kombinovat s jiným příjmem (kromě nájmu)", rp: "jako jediný příjem jen do 19 999 Kč" } },
-    "ČSOB":      { neurcita: "ano", urcita: "ano", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "podm", rp: "podm", dpp: "ne", zkus: "ne", vyp: "ne", minZam: 3, minOsvc: 6,
-                   pozn: { invalidni: "jen invalidní důchod 3. stupně", rp: "započte max. 11 700 Kč, splatnost max. do konce výplaty dávky" } },
-    "KB":        { neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "podm", duchod: "ano", invalidni: "podm", rp: "podm", dpp: "podm", zkus: "ne", vyp: "ne", minZam: 3,
-                   pozn: { urcita: "poměr musí trvat aspoň 6 měsíců", pausal: "jen pravidelné platby max. od 2 plátců, 12 výpisů", invalidni: "3. stupeň v plné výši, 1. a 2. individuálně", rp: "započte max. 20 000 Kč", dpp: "DPČ ano (trvá 6 měs.), DPP individuálně" } },
-    "mBank":     { neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "podm", duchod: "ano", invalidni: "doplnek", rp: "doplnek", dpp: "ne", zkus: "ne", vyp: "ne", minZam: 3, minOsvc: 6,
-                   pozn: { urcita: "smlouva sjednaná na 12 měs. a trvá ještě 3 měs.", pausal: "paušál přímo ne, ale jde přes příjem z obratu: 10–70 % obratů, 6 výpisů, max. 150 000 Kč" } },
-    "RB":        { neurcita: "ano", urcita: "ano", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "ano", rp: "ano", dpp: "doplnek", zkus: "ano", vyp: "podm", minZam: 0, minOsvc: 12, minPrijem: 12000,
-                   pozn: { duchod: "důchod v hotovosti nebere", vyp: "výpovědní doba se nedoporučuje" } },
-    "Trinity":   { neurcita: "ano", urcita: "ano", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "doplnek", rp: "ano", dpp: "ano", zkus: "ano", vyp: "ano", minZam: 3, minOsvc: 12 },
-    "UniCredit": { neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "podm", duchod: "ano", invalidni: "doplnek", rp: "doplnek", dpp: "ne", zkus: "ne", vyp: "ne", minZam: 3, minOsvc: 12,
-                   pozn: { urcita: "odpracováno 11 měs. a konec za 2+ měs., jinak doložit prodloužení", pausal: "započte max. 90 000 Kč", invalidni: "jen 3. stupeň, max. 12 000 Kč" } },
-    "Zonky":     { neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "podm", rp: "ano", dpp: "doplnek", zkus: "podm", vyp: "ne", minZam: 3, minOsvc: 6, minPrijem: 6000,
-                   pozn: { urcita: "smlouva musí končit za 3+ měsíce", invalidni: "3. stupeň ano, 1. a 2. individuálně", dpp: "jako hlavní příjem jen u studentů", zkus: "jen individuálně" } }
+    "ČS":        { zahrCR: true, pobyt: { sr: "ano", eu_tr: "ano", eu_pr: "podm", mimo_tr: "ano", mimo_bez: "podm" }, zahr: "podm", neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "ano", rp: "doplnek", dpp: "doplnek", zkus: "ne", vyp: "ne", minZam: 4, minOsvc: 12, minPrijem: 7500,
+                   pozn: { pobyt: "cizinec bez trvalého pobytu: pobyt / práce v ČR min. 2 roky, příjem z ČR, jinak individuálně", zahr: "jen občan ČR – pendler (SK, PL, DE, AT) nebo mezinárodní instituce, kurz × 0,8", urcita: "do 300 000 Kč smlouva sjednaná na 12 měs., nad 300 000 Kč trvá 12 měs.", duchod: "starobní důchod nelze kombinovat s jiným příjmem (kromě nájmu)", rp: "jako jediný příjem jen do 19 999 Kč" } },
+    "ČSOB":      { pobyt: { sr: "ano", eu_tr: "ano", eu_pr: "podm", mimo_tr: "ano", mimo_bez: "podm" }, zahr: "podm", neurcita: "ano", urcita: "ano", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "podm", rp: "podm", dpp: "ne", zkus: "ne", vyp: "ne", minZam: 3, minOsvc: 6,
+                   pozn: { pobyt: "bez trvalého pobytu doložit korespondenční adresu v ČR, mimo EU individuálně", zahr: "uzná 90 % po přepočtu kurzem ČNB", invalidni: "jen invalidní důchod 3. stupně", rp: "započte max. 11 700 Kč, splatnost max. do konce výplaty dávky" } },
+    "KB":        { zahrCR: true, pobyt: { sr: "ano", eu_tr: "ano", eu_pr: "ano", mimo_tr: "ano", mimo_bez: "ne" }, zahr: "podm", neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "podm", duchod: "ano", invalidni: "podm", rp: "podm", dpp: "podm", zkus: "ne", vyp: "ne", minZam: 3,
+                   pozn: { zahr: "zahraniční příjem jen u občanů ČR", urcita: "poměr musí trvat aspoň 6 měsíců", pausal: "jen pravidelné platby max. od 2 plátců, 12 výpisů", invalidni: "3. stupeň v plné výši, 1. a 2. individuálně", rp: "započte max. 20 000 Kč", dpp: "DPČ ano (trvá 6 měs.), DPP individuálně" } },
+    "mBank":     { pobyt: { sr: "ano", eu_tr: "ano", eu_pr: "ne", mimo_tr: "ano", mimo_bez: "ne" }, zahr: "podm", neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "podm", duchod: "ano", invalidni: "doplnek", rp: "doplnek", dpp: "ne", zkus: "ne", vyp: "ne", minZam: 3, minOsvc: 6,
+                   pozn: { zahr: "poměr min. 6 měs., příjem se poníží o 20 %", urcita: "smlouva sjednaná na 12 měs. a trvá ještě 3 měs.", pausal: "paušál přímo ne, ale jde přes příjem z obratu: 10–70 % obratů, 6 výpisů, max. 150 000 Kč" } },
+    "RB":        { pobyt: { sr: "ano", eu_tr: "ano", eu_pr: "ano", mimo_tr: "ano", mimo_bez: "podm" }, zahr: "ano", neurcita: "ano", urcita: "ano", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "ano", rp: "ano", dpp: "doplnek", zkus: "ano", vyp: "podm", minZam: 0, minOsvc: 12, minPrijem: 12000,
+                   pozn: { pobyt: "mimo EU bez trvalého pobytu jen na výjimku, splatnost max. do konce pobytu", duchod: "důchod v hotovosti nebere", vyp: "výpovědní doba se nedoporučuje" } },
+    "Trinity":   { pobyt: { sr: "ne", eu_tr: "ne", eu_pr: "ne", mimo_tr: "ne", mimo_bez: "ne" }, zahr: "ne", neurcita: "ano", urcita: "ano", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "doplnek", rp: "ano", dpp: "ano", zkus: "ano", vyp: "ano", minZam: 3, minOsvc: 12 },
+    "UniCredit": { zahrCR: true, pobyt: { sr: "ano", eu_tr: "podm", eu_pr: "ne", mimo_tr: "podm", mimo_bez: "ne" }, zahr: "podm", neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "podm", duchod: "ano", invalidni: "doplnek", rp: "doplnek", dpp: "ne", zkus: "ne", vyp: "ne", minZam: 3, minOsvc: 12,
+                   pozn: { pobyt: "jen s českým rodným číslem a příjmem z ČR", zahr: "jen občan ČR s trvalým pobytem, ne doba určitá, poměr 6+ měs., cizí měna 80 %", urcita: "odpracováno 11 měs. a konec za 2+ měs., jinak doložit prodloužení", pausal: "započte max. 90 000 Kč", invalidni: "jen 3. stupeň, max. 12 000 Kč" } },
+    "Zonky":     { pobyt: { sr: "ano", eu_tr: "ano", eu_pr: "ne", mimo_tr: "podm", mimo_bez: "ne" }, zahr: "podm", neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "podm", rp: "ano", dpp: "doplnek", zkus: "podm", vyp: "ne", minZam: 3, minOsvc: 6, minPrijem: 6000,
+                   pozn: { pobyt: "doložit povolení k trvalému pobytu", zahr: "musí mít vazbu na ČR a dojíždět, ne přes agenturu", urcita: "smlouva musí končit za 3+ měsíce", invalidni: "3. stupeň ano, 1. a 2. individuálně", dpp: "jako hlavní příjem jen u studentů", zkus: "jen individuálně" } }
   };
 })();
 </script>
@@ -873,20 +877,21 @@ window.IV_CONFIG = {
   function evInputs() {
     var m = money(), k = kalk();
     var vek = num("vek"), zam = num("zam_mesicu"), zam2 = txt("zkusebni"), hypo = txt("hypo_ss") === "Ano", byd = txt("bydleni") === "Ano";
-    var zam3 = num("zamitnuto") || 0, bon = txt("bonita"), pob = txt("pobyt");
+    var zam3 = num("zamitnuto") || 0, bon = txt("bonita"), pob = txt("pobyt"), zahr = txt("prijem_odkud") === "Ze zahraničí";
     var refi = k.now > 0;                      // nahrazují se splátky stávajících úvěrů
     var marked = m.loans.filter(function (l) { return l.refi; }), used = refi ? (marked.length ? marked : m.loans) : [];
     var minMes = used.reduce(function (a, l) { return l.mesicu === null ? a : (a === null ? l.mesicu : Math.min(a, l.mesicu)); }, null);
     var zustUsed = used.reduce(function (a, l) { return a + (l.zustatek || 0); }, 0);
     var nowK = used.reduce(function (a, l) { return a + (l.kdo === "Jiný člen domácnosti" ? 0 : (l.splatkaDsti || 0)); }, 0); // část dnešních splátek, kterou nese žadatel
     var mimoBanky = m.loans.reduce(function (a, l) { return a + (l.rev ? 0 : (l.zustatek || 0)); }, 0) - used.reduce(function (a, l) { return a + (l.rev ? 0 : (l.zustatek || 0)); }, 0);
-    return { nowK: nowK, m: m, k: k, vek: vek, zam: zam, zam2: zam2, hypo: hypo, byd: byd, zam3: zam3, bon: bon, pob: pob, refi: refi, used: used, minMes: minMes, zustUsed: zustUsed, jinyDluh: mimoBanky };
+    return { zahr: zahr, nowK: nowK, m: m, k: k, vek: vek, zam: zam, zam2: zam2, hypo: hypo, byd: byd, zam3: zam3, bon: bon, pob: pob, refi: refi, used: used, minMes: minMes, zustUsed: zustUsed, jinyDluh: mimoBanky };
   }
   var INC_CAT = { "Zaměstnanec – doba neurčitá": "neurcita", "Jednatel s.r.o.": "neurcita", "Zaměstnanec – doba určitá": "urcita", "OSVČ": "osvc",
     "OSVČ – paušální daň": "pausal", "Důchod": "duchod", "Invalidní důchod": "invalidni", "Mateřská / rodičovská": "rp", "DPP / DPČ": "dpp" };
   var INC_NAME = { neurcita: "zaměstnání", urcita: "zaměstnání na dobu určitou", osvc: "příjem z podnikání", pausal: "paušální daň", duchod: "starobní důchod",
     invalidni: "invalidní důchod", rp: "rodičovský příspěvek", dpp: "DPP / DPČ" };
   function incCat(t) { return INC_CAT[t] || ""; }
+  var POBYT = { "Občan SR": "sr", "EU – trvalý pobyt": "eu_tr", "EU – přechodný pobyt": "eu_pr", "Mimo EU – trvalý pobyt": "mimo_tr", "Mimo EU – bez trvalého pobytu": "mimo_bez" };
   function incomeCheck(B, inc, I, dalsi, why, notes) {
     var pz = B.pozn || {};
     if (inc) {
@@ -901,6 +906,9 @@ window.IV_CONFIG = {
     if (I.zam !== null && zam && B.minZam && I.zam < B.minZam) why.push("v práci min. " + B.minZam + " měs.");
     if (I.zam !== null && osvc && B.minOsvc && I.zam < B.minOsvc) why.push("podnikání min. " + B.minOsvc + " měs.");
     if (B.minPrijem && I.m.prijemK && I.m.prijemK < B.minPrijem) why.push("min. příjem " + fmt(B.minPrijem) + " Kč");
+    var pk = POBYT[I.pob];
+    if (pk && B.pobyt) { var pv = B.pobyt[pk]; if (pv === "ne") why.push("nebere cizince (" + I.pob + ")"); else if (pv === "podm") notes.push(pz.pobyt || "cizinec jen individuálně"); }
+    if (I.zahr && B.zahr) { if (B.zahr === "ne" || (B.zahrCR && I.pob && I.pob !== "Občan ČR")) why.push(B.zahr === "ne" ? "nebere příjem ze zahraničí" : "příjem ze zahraničí jen u občanů ČR"); else if (B.zahr === "podm") notes.push(pz.zahr || "příjem ze zahraničí jen s podmínkou"); }
   }
   function annuity(P, rate, n) { var r = rate / 100 / 12; return Math.round(r ? P * r / (1 - Math.pow(1 + r, -n)) : P / n); }
   function evaluate() {
@@ -914,7 +922,7 @@ window.IV_CONFIG = {
     if (registr) out.warn.push("Záznam v registru – banky budou nejspíš zamítat, stavební spoření jen bez negativního záznamu.");
 
 
-    if (/bez trvalého/.test(I.pob)) out.warn.push("Cizinec bez trvalého pobytu – jen individuálně (RB, ČS, ČSOB).");
+    if (I.pob && I.pob !== "Občan ČR") out.warn.push("Cizinec – u stavebního spoření posuďte pobyt individuálně.");
     if (!txt("typ_prijmu")) out.warn.push("Doplňte typ příjmu – bez něj se nekontroluje, které banky ho uznají.");
     if (I.vek === null) out.warn.push("Doplňte věk – bez něj se nekontrolují věkové limity.");
     var chosen = Math.round((dec(txt("kalk_roky")) || 10) * 12);
@@ -1086,7 +1094,7 @@ window.IV_CONFIG = {
     add("DSTI klienta", pct(m.dstiK)); add("DSTI domácnosti", pct(m.dstiD));
     add("Splácení", txt("bonita"));
     add("Kalkulačka", kalkLine());
-    add("Věk", txt("vek")); add("Pobyt", txt("pobyt")); add("V práci (měs.)", txt("zam_mesicu")); add("Zkušební/výpovědní doba", txt("zkusebni"));
+    add("Věk", txt("vek")); add("Pobyt", txt("pobyt")); add("Příjem", txt("prijem_odkud")); add("V práci (měs.)", txt("zam_mesicu")); add("Zkušební/výpovědní doba", txt("zkusebni"));
     add("Hypotéka", txt("hypo_ss")); add("Zamítnuté žádosti za 3 měs.", txt("zamitnuto")); add("Bydlení", txt("bydleni"));
     var evt = evText(); if (evt) { L.push(""); L.push(evt); }
     var c = calc(); if (c.length) { L.push(""); L.push("Orientačně: " + c.join(" · ")); }
@@ -1184,7 +1192,7 @@ window.IV_CONFIG = {
       dsti_klient: m.dstiK === null ? "" : (Math.round(m.dstiK * 10) / 10).toString(),
       dsti_domacnost: m.dstiD === null ? "" : (Math.round(m.dstiD * 10) / 10).toString(),
       bonita: txt("bonita"),
-      vek: digits(txt("vek")), pobyt: txt("pobyt"), zam_mesicu: digits(txt("zam_mesicu")), zkusebni: txt("zkusebni"), hypo_ss: txt("hypo_ss"),
+      vek: digits(txt("vek")), pobyt: txt("pobyt"), prijem_odkud: txt("prijem_odkud"), zam_mesicu: digits(txt("zam_mesicu")), zkusebni: txt("zkusebni"), hypo_ss: txt("hypo_ss"),
       zamitnuto: digits(txt("zamitnuto")), bydleni: txt("bydleni"),
       vyhodnoceni: (function () { var e = evaluate(); return e.color ? EVC[e.color] : ""; })(), vyhodnoceni_text: evText(),
       kalkulacka: kalkLine(), kalk_splatka: (function () { var k = kalk(); return k.pay === null ? "" : String(k.pay); })(),

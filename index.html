@@ -285,6 +285,19 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
       <button type="button" class="btn-add" id="addLoan">+ Přidat úvěr</button>
       <p class="hint" id="noLoans">Klient nemá žádné úvěry? Nechte prázdné.</p>
       <div class="loan-sum" id="loanSum" hidden></div>
+      <div class="grid" style="margin-top:16px">
+        <div>
+          <label for="bonita">Problémy se splácením</label>
+          <select id="bonita">
+            <option value="">—</option>
+            <option>Ne, vše včas</option>
+            <option>Občas zpoždění</option>
+            <option>Odklad splátek</option>
+            <option>Záznam v registru</option>
+            <option>Exekuce / insolvence</option>
+          </select>
+        </div>
+      </div>
     </section>
 
     <!-- 4 Příjmy a DSTI -->
@@ -326,17 +339,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
         <div>
           <label for="vydaje_ostatni">Ostatní výdaje <small>(jídlo, doprava, pojištění, děti…)</small></label>
           <div class="unit"><input id="vydaje_ostatni" data-num inputmode="numeric"><i>Kč</i></div>
-        </div>
-        <div>
-          <label for="bonita">Problémy se splácením</label>
-          <select id="bonita">
-            <option value="">—</option>
-            <option>Ne, vše včas</option>
-            <option>Občas zpoždění</option>
-            <option>Odklad splátek</option>
-            <option>Záznam v registru</option>
-            <option>Exekuce / insolvence</option>
-          </select>
         </div>
         <p class="subh">Pro vyhodnocení</p>
         <div>
@@ -574,8 +576,8 @@ window.IV_CONFIG = {
                    pozn: { invalidni: "jen invalidní důchod 3. stupně", rp: "započte max. 11 700 Kč, splatnost max. do konce výplaty dávky" } },
     "KB":        { neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "podm", duchod: "ano", invalidni: "podm", rp: "podm", dpp: "podm", zkus: "ne", vyp: "ne", minZam: 3,
                    pozn: { urcita: "poměr musí trvat aspoň 6 měsíců", pausal: "jen pravidelné platby max. od 2 plátců, 12 výpisů", invalidni: "3. stupeň v plné výši, 1. a 2. individuálně", rp: "započte max. 20 000 Kč", dpp: "DPČ ano (trvá 6 měs.), DPP individuálně" } },
-    "mBank":     { neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "ne", duchod: "ano", invalidni: "doplnek", rp: "doplnek", dpp: "ne", zkus: "ne", vyp: "ne", minZam: 3, minOsvc: 6,
-                   pozn: { urcita: "smlouva sjednaná na 12 měs. a trvá ještě 3 měs." } },
+    "mBank":     { neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "podm", duchod: "ano", invalidni: "doplnek", rp: "doplnek", dpp: "ne", zkus: "ne", vyp: "ne", minZam: 3, minOsvc: 6,
+                   pozn: { urcita: "smlouva sjednaná na 12 měs. a trvá ještě 3 měs.", pausal: "paušál přímo ne, ale jde přes příjem z obratu: 10–70 % obratů, 6 výpisů, max. 150 000 Kč" } },
     "RB":        { neurcita: "ano", urcita: "ano", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "ano", rp: "ano", dpp: "doplnek", zkus: "ano", vyp: "podm", minZam: 0, minOsvc: 12, minPrijem: 12000,
                    pozn: { duchod: "důchod v hotovosti nebere", vyp: "výpovědní doba se nedoporučuje" } },
     "Trinity":   { neurcita: "ano", urcita: "ano", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "doplnek", rp: "ano", dpp: "ano", zkus: "ano", vyp: "ano", minZam: 3, minOsvc: 12 },
@@ -879,8 +881,9 @@ window.IV_CONFIG = {
     var marked = m.loans.filter(function (l) { return l.refi; }), used = refi ? (marked.length ? marked : m.loans) : [];
     var minMes = used.reduce(function (a, l) { return l.mesicu === null ? a : (a === null ? l.mesicu : Math.min(a, l.mesicu)); }, null);
     var zustUsed = used.reduce(function (a, l) { return a + (l.zustatek || 0); }, 0);
+    var nowK = used.reduce(function (a, l) { return a + (l.kdo === "Jiný člen domácnosti" ? 0 : (l.splatkaDsti || 0)); }, 0); // část dnešních splátek, kterou nese žadatel
     var mimoBanky = m.loans.reduce(function (a, l) { return a + (l.rev ? 0 : (l.zustatek || 0)); }, 0) - used.reduce(function (a, l) { return a + (l.rev ? 0 : (l.zustatek || 0)); }, 0);
-    return { m: m, k: k, vek: vek, zam: zam, zam2: zam2, hypo: hypo, byd: byd, zam3: zam3, bon: bon, pob: pob, refi: refi, used: used, minMes: minMes, zustUsed: zustUsed, jinyDluh: mimoBanky };
+    return { nowK: nowK, m: m, k: k, vek: vek, zam: zam, zam2: zam2, hypo: hypo, byd: byd, zam3: zam3, bon: bon, pob: pob, refi: refi, used: used, minMes: minMes, zustUsed: zustUsed, jinyDluh: mimoBanky };
   }
   var INC_CAT = { "Zaměstnanec – doba neurčitá": "neurcita", "Jednatel s.r.o.": "neurcita", "Zaměstnanec – doba určitá": "urcita", "OSVČ": "osvc",
     "OSVČ – paušální daň": "pausal", "Důchod": "duchod", "Invalidní důchod": "invalidni", "Mateřská / rodičovská": "rp", "DPP / DPČ": "dpp" };
@@ -918,7 +921,7 @@ window.IV_CONFIG = {
     if (!txt("typ_prijmu")) out.warn.push("Doplňte typ příjmu – bez něj se nekontroluje, které banky ho uznají.");
     if (I.vek === null) out.warn.push("Doplňte věk – bez něj se nekontrolují věkové limity.");
     var chosen = Math.round((dec(txt("kalk_roky")) || 10) * 12);
-    var inc = incCat(txt("typ_prijmu")), dalsi = !!num("prijem_dalsi");
+    var inc = incCat(txt("typ_prijmu")), dalsi = false; // do banky jde jen žadatel – příjmy ostatních členů domácnosti se nezapočítají
     PROD.forEach(function (p) {
       var why = [], notes = [];
       var B = (window.IV_BANKY || {})[p.banka];
@@ -943,8 +946,11 @@ window.IV_CONFIG = {
       if (p.kratsiPod12 && I.refi && (I.minMes === null || I.minMes < 12)) n = Math.min(n, p.kratsiPod12);
       var rate = p.sazba === "kalk" ? (dec(txt("kalk_sazba1")) || 5.5) : p.sazba === "kalk2" ? (dec(txt("kalk_sazba2")) || 3.97) : p.sazba;
       var pay = n > 0 ? annuity(P, rate, n) : null;
-      var splPo = m.splD - (I.refi ? k.now : 0) + (pay || 0);
-      var dsti = splPo / m.prijemD * 100, zb = m.vydaje ? m.prijemD - splPo - m.vydaje : null;
+      // banka (spotřebitelský úvěr): jen příjem a splátky žadatele, výdaje celé domácnosti; stavební spoření: celá domácnost
+      var ss = p.typ === "ss", prij = ss ? m.prijemD : m.prijemK;
+      var splPo = (ss ? m.splD - (I.refi ? k.now : 0) : m.splK - (I.refi ? I.nowK : 0)) + (pay || 0);
+      if (!prij) why.push("žadatel nemá vlastní příjem");
+      var dsti = prij ? splPo / prij * 100 : 999, zb = m.vydaje ? prij - splPo - m.vydaje : null;
       var lim = p.dstiMax ? p.dstiMax(n) : 65, okLim = p.dstiOk ? p.dstiOk(n) : 50;
       var row = { p: p, n: n, rate: rate, pay: pay, dsti: dsti, zb: zb, save: I.refi ? k.now - pay : null, why: why, color: "" };
       if (!why.length) {

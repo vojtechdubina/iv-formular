@@ -95,8 +95,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 .btn-add:hover{background:var(--gl)}
 .loan-sum{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:12px;padding:12px 14px;background:var(--bg);border-radius:var(--r);font-size:14px}
 .loan-sum b{font-weight:700}
-.dsti{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
-@media(max-width:620px){.dsti{grid-template-columns:1fr}}
+.dsti{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:16px}
+.dsti-tile.neg{background:#fbe9e7}
+.dsti-tile.neg strong{color:#b3261e}
+.subh{grid-column:1/-1;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:8px 0 -4px}
+@media(max-width:720px){.dsti{grid-template-columns:1fr}}
 .dsti-tile{border-radius:var(--rl);padding:14px 16px;background:var(--gl)}
 .dsti-tile span{display:block;font-size:13px;font-weight:600;color:var(--gd)}
 .dsti-tile strong{display:block;font-size:32px;font-weight:700;letter-spacing:-.02em;margin:2px 0}
@@ -256,7 +259,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 
     <!-- 4 Příjmy a DSTI -->
     <section class="card">
-      <h2><b>4</b> Příjmy a DSTI</h2>
+      <h2><b>4</b> Příjmy, výdaje a DSTI</h2>
       <div class="grid">
         <div>
           <label for="prijem">Čistý příjem klienta <small>(měsíčně)</small></label>
@@ -280,6 +283,20 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
           <label for="pocet_osob">Osob v domácnosti</label>
           <select id="pocet_osob"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6 a více</option></select>
         </div>
+        <div id="detiBox" hidden>
+          <label for="deti">Z toho dětí</label>
+          <select id="deti"><option value="">—</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+          <p class="hint" id="dospeli"></p>
+        </div>
+        <p class="subh">Výdaje domácnosti <small style="text-transform:none;letter-spacing:0;font-weight:400">(měsíčně, bez splátek úvěrů)</small></p>
+        <div>
+          <label for="vydaje_bydleni">Bydlení <small>(nájem / fond oprav, energie)</small></label>
+          <div class="unit"><input id="vydaje_bydleni" data-num inputmode="numeric"><i>Kč</i></div>
+        </div>
+        <div>
+          <label for="vydaje_ostatni">Ostatní výdaje <small>(jídlo, doprava, pojištění, děti…)</small></label>
+          <div class="unit"><input id="vydaje_ostatni" data-num inputmode="numeric"><i>Kč</i></div>
+        </div>
         <div>
           <label for="bonita">Problémy se splácením</label>
           <select id="bonita">
@@ -302,6 +319,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
           <span>DSTI domácnosti</span>
           <strong id="dstiD">–</strong>
           <small id="dstiDd">všechny splátky / příjmy domácnosti</small>
+        </div>
+        <div class="dsti-tile" id="zbyvaTile">
+          <span>Zbývá po výdajích</span>
+          <strong id="zbyva">–</strong>
+          <small id="zbyvad">příjmy − splátky − výdaje</small>
         </div>
       </div>
       <div class="full calc" id="calc"></div>
@@ -452,8 +474,11 @@ window.IV_CONFIG = {
       if (l.rev) limit += l.zustatek || 0; else zust += l.zustatek || 0;
       var u = parseFloat(String(l.urok).replace(",", ".")); if (!isNaN(u)) maxUrok = maxUrok === null ? u : Math.max(maxUrok, u);
     });
+    var vb = num("vydaje_bydleni") || 0, vo = num("vydaje_ostatni") || 0, vyd = vb + vo;
     return { loans: L, prijemK: pk, prijemD: pk + pd, splK: splK, splD: splD, zust: zust, limit: limit, maxUrok: maxUrok,
-             dstiK: pk ? splK / pk * 100 : null, dstiD: (pk + pd) ? splD / (pk + pd) * 100 : null };
+             dstiK: pk ? splK / pk * 100 : null, dstiD: (pk + pd) ? splD / (pk + pd) * 100 : null,
+             vydBydleni: vb, vydOstatni: vo, vydaje: vyd, vydajeCelkem: vyd + splD,
+             zbyva: (pk + pd) && vyd ? pk + pd - splD - vyd : null };
   }
   function pct(v) { return v === null ? "" : (Math.round(v * 10) / 10).toString().replace(".", ",") + " %"; }
 
@@ -534,6 +559,21 @@ window.IV_CONFIG = {
   function hypo() { var on = /hypo/i.test(txt("ucel")); f.querySelectorAll(".hypo").forEach(function (el) { el.hidden = !on; }); }
   function incOther() { ["typ_prijmu", "typ_prijmu_dalsi"].forEach(function (id) { $(id + "_jine").hidden = txt(id) !== "Jiné"; }); }
   function incType(id) { return txt(id) === "Jiné" && txt(id + "_jine") ? "Jiné – " + txt(id + "_jine") : txt(id); }
+  function osobN() { var o = txt("pocet_osob"); return o ? parseInt(o, 10) : 0; }
+  function household() {
+    var n = osobN(), box = $("detiBox"), sel = $("deti");
+    box.hidden = n < 2;
+    if (n < 2) { sel.value = ""; $("dospeli").textContent = ""; return; }
+    var max = n - 1; Array.prototype.forEach.call(sel.options, function (o) { if (o.value !== "") o.hidden = parseInt(o.value, 10) > max; });
+    if (sel.value !== "" && parseInt(sel.value, 10) > max) sel.value = "";
+    var d = sel.value === "" ? null : parseInt(sel.value, 10);
+    $("dospeli").textContent = d === null ? "" : "Dospělých: " + (n - d) + (txt("pocet_osob") === "6 a více" ? " a více" : "");
+  }
+  function slozeni() {
+    var n = osobN(); if (!n) return "";
+    var d = txt("deti"); if (n < 2 || d === "") return txt("pocet_osob");
+    d = parseInt(d, 10); return txt("pocet_osob") + " (dospělí " + (n - d) + (txt("pocet_osob") === "6 a více" ? "+" : "") + ", děti " + d + ")";
+  }
   function title() { var n = (txt("first_name") + " " + txt("last_name")).trim(); $("title").textContent = n || "Klient"; document.title = (n ? n + " | " : "") + "Formulář poradce"; }
 
   /* ---------- výpočty ---------- */
@@ -567,7 +607,11 @@ window.IV_CONFIG = {
     L.push("");
     add("Příjem klienta", m.prijemK ? fmt(m.prijemK) + " Kč/měs." + (incType("typ_prijmu") ? " (" + incType("typ_prijmu") + ")" : "") : "");
     add("Další příjmy domácnosti", num("prijem_dalsi") ? fmt(num("prijem_dalsi")) + " Kč/měs." + (incType("typ_prijmu_dalsi") ? " (" + incType("typ_prijmu_dalsi") + ")" : "") : "");
-    add("Osob v domácnosti", txt("pocet_osob"));
+    add("Osob v domácnosti", slozeni());
+    add("Výdaje – bydlení", m.vydBydleni ? fmt(m.vydBydleni) + " Kč/měs." : "");
+    add("Výdaje – ostatní", m.vydOstatni ? fmt(m.vydOstatni) + " Kč/měs." : "");
+    if (m.vydaje) add("Výdaje celkem vč. splátek", fmt(m.vydajeCelkem) + " Kč/měs.");
+    if (m.zbyva !== null) add("Zbývá po výdajích", fmt(m.zbyva) + " Kč/měs.");
     add("DSTI klienta", pct(m.dstiK)); add("DSTI domácnosti", pct(m.dstiD));
     add("Splácení", txt("bonita"));
     var c = calc(); if (c.length) { L.push(""); L.push("Orientačně: " + c.join(" · ")); }
@@ -581,7 +625,7 @@ window.IV_CONFIG = {
       (l.urok ? ", " + l.urok + " %" : "") + (l.kdo !== "Klient" ? ", splácí: " + l.kdo.toLowerCase() : "") + (l.refi ? " – REFINANCOVAT" : "");
   }
   function refresh() {
-    hypo(); who(); incOther(); title();
+    hypo(); who(); incOther(); household(); title();
     var m = money();
     $("noLoans").hidden = m.loans.length > 0 || $("loans").children.length > 0;
     $("loanCount").textContent = $("loans").children.length ? $("loans").children.length + "×" : "";
@@ -592,6 +636,9 @@ window.IV_CONFIG = {
     $("dstiD").textContent = m.dstiD === null ? "–" : pct(m.dstiD);
     $("dstiKd").textContent = m.prijemK ? fmt(m.splK) + " / " + fmt(m.prijemK) + " Kč" : "zadejte příjem klienta";
     $("dstiDd").textContent = m.prijemD ? fmt(m.splD) + " / " + fmt(m.prijemD) + " Kč" : "zadejte příjmy domácnosti";
+    $("zbyva").textContent = m.zbyva === null ? "–" : fmt(m.zbyva) + " Kč";
+    $("zbyvad").textContent = m.vydaje ? "výdaje " + fmt(m.vydaje) + " + splátky " + fmt(m.splD) + " = " + fmt(m.vydajeCelkem) + " Kč" : "zadejte výdaje domácnosti";
+    $("zbyvaTile").classList.toggle("neg", m.zbyva !== null && m.zbyva < 0);
     $("sum").textContent = summary();
     $("calc").innerHTML = calc().map(function (s) { return "<div>" + s + "</div>"; }).join("");
   }
@@ -649,7 +696,9 @@ window.IV_CONFIG = {
       urok_max: m.maxUrok === null ? "" : String(m.maxUrok),
       prijem: digits(txt("prijem")), typ_prijmu: incType("typ_prijmu"),
       prijem_dalsi: digits(txt("prijem_dalsi")), typ_prijmu_dalsi: incType("typ_prijmu_dalsi"),
-      prijem_domacnost: m.prijemD ? String(m.prijemD) : "", pocet_osob: txt("pocet_osob"),
+      prijem_domacnost: m.prijemD ? String(m.prijemD) : "", pocet_osob: txt("pocet_osob"), deti: osobN() >= 2 ? txt("deti") : "", slozeni_domacnosti: slozeni(),
+      vydaje_bydleni: digits(txt("vydaje_bydleni")), vydaje_ostatni: digits(txt("vydaje_ostatni")),
+      vydaje_celkem: m.vydaje ? String(m.vydajeCelkem) : "", zbyva_po_vydajich: m.zbyva === null ? "" : String(m.zbyva),
       dsti_klient: m.dstiK === null ? "" : (Math.round(m.dstiK * 10) / 10).toString(),
       dsti_domacnost: m.dstiD === null ? "" : (Math.round(m.dstiD * 10) / 10).toString(),
       bonita: txt("bonita"),

@@ -722,7 +722,7 @@ window.IV_CONFIG = {
     if (H.tel) { var p0 = phoneFrom(H.tel, "+420"); var cc = ["+420","+421","+380","+48","+49","+43"].filter(function (c) { return p0.indexOf(c) === 0; })[0];
       if (cc) { $("phone_cc").value = cc; $("phone_local").value = p0.slice(cc.length).replace(/(\d{3})(?=\d)/g, "$1 "); } else { $("phone_cc").value = ""; $("phone_local").value = p0; }
       $("phone_local").classList.add("pre"); }
-    pick("ucel", H.cil, [[/hypo/, "Hypotéka – koupě"], [/refin|konsolid|slouč|sniž|lepší|nižší splát/, "Refinancování / konsolidace"], [/nový|půjč|úvěr/, "Nový úvěr"]]);
+    pick("ucel", H.cil, [[/hypo/, "Hypotéka – koupě"], [/refin|konsolid|slouč|sn[ií]ž|lepší|nižší splát/, "Refinancování / konsolidace"], [/nový|půjč|úvěr/, "Nový úvěr"]]);
     pick("typ_prijmu", H.tp, [[/důchod|penz/, "Důchod"], [/osvč|živnost/, "OSVČ"], [/jednatel|s\.r\.o/, "Jednatel s.r.o."], [/mateř|rodič/, "Mateřská / rodičovská"], [/neurč/, "Zaměstnanec – doba neurčitá"], [/určit/, "Zaměstnanec – doba určitá"], [/zaměst/, "Zaměstnanec – doba neurčitá"]]);
     if (H.por) { $("poradce").value = H.por; $("poradce").classList.add("pre"); }
     var nLoans = /^\d+$/.test(H.poc || "") ? Math.min(Number(H.poc), 6) : (/^ano/i.test(H.uver || "") ? 1 : 0);

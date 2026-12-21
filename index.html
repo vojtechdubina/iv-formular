@@ -574,6 +574,15 @@ window.IV_CONFIG = {
     });
     return o;
   }
+  function selfLink(st) { // odkaz zpět na formulář: původní údaje z dotazníku + uložený stav
+    var q = [];
+    KEYS.forEach(function (k) {
+      var v = k === "cid" ? txt("contact_id") : k === "st" ? "" : (H[k] || "");
+      if (v) q.push(k + "=" + encodeURIComponent(v));
+    });
+    if (st) q.push("st=" + st);
+    return location.origin + location.pathname + "#" + q.join("&");
+  }
   function packState() {
     var raw = new TextEncoder().encode(JSON.stringify(collect()));
     if (typeof CompressionStream === "undefined") return Promise.resolve("j" + b64u(raw));
@@ -771,7 +780,7 @@ window.IV_CONFIG = {
       return packState().catch(function () { return ""; }).then(function (st) { send(st); });
     });
     function send(st) {
-      var data = payload(); data.stav = st;
+      var data = payload(); data.stav = st; data.odkaz = selfLink(st);
       if (!CFG.leadEndpoint) {
         console.info("IV formulář – vývojový režim, data k odeslání:", data);
         reset(); showMsg("Vývojový režim: webhook ještě není nastavený, nic se neodeslalo. Data jsou v konzoli prohlížeče (F12).", "dev");

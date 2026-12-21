@@ -293,8 +293,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
             <option>Ne, vše včas</option>
             <option>Občas zpoždění</option>
             <option>Odklad splátek</option>
-            <option>Záznam v registru</option>
-            <option>Exekuce / insolvence</option>
           </select>
         </div>
       </div>
@@ -730,10 +728,9 @@ window.IV_CONFIG = {
     var nLoans = /^\d+$/.test(H.poc || "") ? Math.min(Number(H.poc), 6) : (/^ano/i.test(H.uver || "") ? 1 : 0);
     for (var li = 0; li < nLoans; li++) addLoan();
     var ano = function (v) { return /^ano/i.test(v || ""); };
-    if (ano(H.exe)) $("bonita").value = "Exekuce / insolvence";
-    else if (ano(H.odk)) $("bonita").value = "Odklad splátek";
+    if (ano(H.odk)) $("bonita").value = "Odklad splátek";
     else if (ano(H.zpo)) $("bonita").value = "Občas zpoždění";
-    else pick("bonita", H.mor, [[/exeku|insolv/, "Exekuce / insolvence"], [/registr/, "Záznam v registru"], [/odklad/, "Odklad splátek"], [/zpož|občas|někdy/, "Občas zpoždění"], [/včas/, "Ne, vše včas"]]);
+    else pick("bonita", H.mor, [[/odklad/, "Odklad splátek"], [/zpož|občas|někdy/, "Občas zpoždění"], [/včas/, "Ne, vše včas"]]);
     if ($("bonita").value) $("bonita").classList.add("pre");
 
     var rows = [

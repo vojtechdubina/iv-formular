@@ -112,6 +112,21 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 .seg button{font:inherit;font-size:14px;font-weight:600;border:0;background:none;color:var(--mut);padding:7px 14px;border-radius:999px;cursor:pointer}
 .seg button.on{background:var(--g);color:#fff}
 .kalk .hint a{color:var(--g);cursor:pointer;text-decoration:underline}
+.ev{border-radius:var(--rl);padding:14px 16px;background:#f4f4f4;border:1.5px solid var(--line)}
+.ev-green{background:#eef6ee;border-color:#bfdcc1}.ev-orange{background:#fff6e8;border-color:#f0d3a0}.ev-red{background:#fbe9e7;border-color:#efc2bc}
+.ev-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.ev-head strong{font-size:18px}.ev-green .ev-head strong{color:#245c2a}.ev-orange .ev-head strong{color:#8a5a00}.ev-red .ev-head strong{color:#b3261e}
+.ev-dot{width:14px;height:14px;border-radius:50%;background:#bbb}.ev-green .ev-dot{background:#2e7d32}.ev-orange .ev-dot{background:#ef9f1a}.ev-red .ev-dot{background:#c62828}
+#evSug{font-size:14px;color:var(--ink)}
+#evUse{font:inherit;font-size:13px;font-weight:600;border:1.5px solid var(--g);color:var(--g);background:#fff;border-radius:999px;padding:5px 12px;cursor:pointer}
+#evReasons{margin:10px 0 0;padding-left:20px;font-size:14px}#evReasons:empty{display:none}#evReasons li.w{color:#8a5a00}
+.ev-t{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px;background:#fff;border-radius:var(--r);overflow:hidden}
+.ev-t th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+.ev-t td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}.ev-t td:first-child{white-space:normal}
+.ev-t td small{display:block;color:var(--mut);font-size:12px}
+.ev-t tr.green td:first-child{box-shadow:inset 4px 0 0 #2e7d32}.ev-t tr.orange td:first-child{box-shadow:inset 4px 0 0 #ef9f1a}
+.ev details{margin-top:10px;font-size:13px;color:var(--mut)}.ev details summary{cursor:pointer;font-weight:600}.ev details ul{margin:6px 0 0;padding-left:20px}
+@media(max-width:620px){.ev-t th:nth-child(3),.ev-t td:nth-child(3),.ev-t th:nth-child(4),.ev-t td:nth-child(4){display:none}}
 .subh{grid-column:1/-1;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:8px 0 -4px}
 @media(max-width:720px){.dsti{grid-template-columns:1fr}}
 .dsti-tile{border-radius:var(--rl);padding:14px 16px;background:var(--gl)}
@@ -323,6 +338,35 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
             <option>Exekuce / insolvence</option>
           </select>
         </div>
+        <p class="subh">Pro vyhodnocení</p>
+        <div>
+          <label for="vek">Věk klienta</label>
+          <div class="unit"><input id="vek" inputmode="numeric" maxlength="3"><i>let</i></div>
+        </div>
+        <div>
+          <label for="pobyt">Občanství / pobyt</label>
+          <select id="pobyt"><option value="">—</option><option>Občan ČR</option><option>Občan SR</option><option>EU – trvalý pobyt</option><option>EU – přechodný pobyt</option><option>Mimo EU – trvalý pobyt</option><option>Mimo EU – bez trvalého pobytu</option></select>
+        </div>
+        <div>
+          <label for="zam_mesicu">V současné práci / podnikání</label>
+          <div class="unit"><input id="zam_mesicu" inputmode="numeric" maxlength="3"><i>měs.</i></div>
+        </div>
+        <div>
+          <label for="zkusebni">Zkušební / výpovědní doba</label>
+          <select id="zkusebni"><option value="">—</option><option>Ne</option><option>Zkušební doba</option><option>Výpovědní doba</option></select>
+        </div>
+        <div>
+          <label for="hypo_ss">Má hypotéku nebo úvěr ze stavebka?</label>
+          <select id="hypo_ss"><option value="">—</option><option>Ne</option><option>Ano</option></select>
+        </div>
+        <div>
+          <label for="zamitnuto">Zamítnuté žádosti za 3 měsíce</label>
+          <div class="unit"><input id="zamitnuto" inputmode="numeric" maxlength="2"><i>×</i></div>
+        </div>
+        <div>
+          <label for="bydleni">Jde o bydlení? <small>(úvěry šly na bydlení / chce na bydlení)</small></label>
+          <select id="bydleni"><option value="">—</option><option>Ne</option><option>Ano</option></select>
+        </div>
       </div>
       <div class="dsti dsti4">
         <div class="dsti-tile">
@@ -402,9 +446,21 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
       </div>
     </section>
 
-    <!-- 5 Výsledek hovoru -->
+    <!-- 5 Vyhodnocení -->
     <section class="card">
-      <h2><b>5</b> Výsledek hovoru</h2>
+      <h2><b>5</b> Vyhodnocení</h2>
+      <div class="ev" id="evBox">
+        <div class="ev-head"><span class="ev-dot"></span><strong id="evTitle">Zatím nelze vyhodnotit</strong><span id="evSug"></span><button type="button" id="evUse" hidden>Použít</button></div>
+        <ul id="evReasons"></ul>
+        <div id="evOk"></div>
+        <details id="evOutWrap" hidden><summary>Nevychází (<span id="evOutN">0</span>)</summary><ul id="evOut"></ul></details>
+      </div>
+      <p class="hint">Orientační výpočet podle metodik bank (nsure, 21. 12. 2026). Splátky jsou počítané s anuitou. Banka rozhodne podle svého skóringu.</p>
+    </section>
+
+    <!-- 6 Výsledek hovoru -->
+    <section class="card">
+      <h2><b>6</b> Výsledek hovoru</h2>
       <div class="chips" id="vysledek">
         <label><input type="radio" name="vysledek" value="Návrh řešení"><span>Návrh řešení</span></label>
         <label><input type="radio" name="vysledek" value="Pošle podklady"><span>Pošle podklady</span></label>
@@ -426,7 +482,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 
     <!-- 6 Souhrn + odeslání -->
     <section class="card">
-      <h2><b>6</b> Souhrn a odeslání</h2>
+      <h2><b>7</b> Souhrn a odeslání</h2>
       <p class="hint" style="margin:0 0 10px">Takto se uloží jako poznámka u kontaktu:</p>
       <pre class="sum" id="sum"></pre>
       <div class="send" style="margin-top:18px">
@@ -462,8 +518,52 @@ window.IV_CONFIG = {
   poradci: [],
   // Kreditka / kontokorent bez vyplněné splátky: do DSTI se počítá toto % z limitu.
   revolvingPct: 5,
+  // Sazby pro vyhodnocení (% p.a.). Ostatní banky počítají se sazbou z kalkulačky 1, Trinity se sazbou z kalkulačky 2.
+  sazby: { rb: 4.99, mbank: 4.99, mbankBezPrijmu: 6.9 },
   source: "formular-poradce"
 };
+</script>
+<script>
+/* ===== PRODUKTY PRO VYHODNOCENÍ =====
+   Zdroj: metodiky nsure k 21. 12. 2026 (spotřebitelské úvěry + stavební spoření). Při změně metodiky upravte čísla tady.
+   sazba: číslo v % p.a., nebo "kalk" = sazba z kalkulačky 1 (výchozí 5,5 %).
+   maxMes(P): max. splatnost v měsících podle výše úvěru; maxMesHypo: max. splatnost, když má klient hypotéku / stavebko.
+   vekKonec: věk, do kterého musí být splaceno; konsolidace / bezUcelu: k čemu jde produkt použít. */
+(function () {
+  var c = function (v) { return function () { return v; }; };
+  var cs = function (P) { return P < 5000 ? 12 : P < 10000 ? 24 : P < 20000 ? 48 : P < 200000 ? 96 : P < 500000 ? 108 : 120; };
+  var ucbVek = function (vek, P) {
+    if (vek >= 75) return P > 50000 ? { ko: "od 75 let max. 50 000 Kč" } : { maxMes: 36 };
+    if (vek >= 67) return P > 150000 ? { ko: "67–75 let max. 150 000 Kč" } : { maxMes: Math.floor((75 - vek) * 12) };
+    return {};
+  };
+  var S = window.IV_CONFIG.sazby;
+  window.IV_PRODUKTY = [
+    { id: "cs-kons", banka: "ČS", nazev: "Konsolidace půjček", typ: "su", min: 20000, max: 2000000, maxMes: cs, maxMesHypo: 96, vekKonec: 75, konsolidace: true, bezUcelu: false, konsMinMes: 12, sazba: "kalk" },
+    { id: "cs-pujcka", banka: "ČS", nazev: "Půjčka", typ: "su", min: 2000, max: 2000000, maxMes: cs, maxMesHypo: 96, vekKonec: 75, konsolidace: false, bezUcelu: true, sazba: "kalk" },
+    { id: "csob-kons", banka: "ČSOB", nazev: "Konsolidace", typ: "su", min: 50000, max: 2500000, maxMes: c(120), maxMesHypo: 96, konsolidace: true, bezUcelu: false, konsMax: 10, sazba: "kalk" },
+    { id: "csob-cokoliv", banka: "ČSOB", nazev: "Půjčka na cokoliv", typ: "su", min: 20000, max: 2500000, maxMes: c(120), maxMesHypo: 96, konsolidace: false, bezUcelu: true, sazba: "kalk" },
+    { id: "csob-byd", banka: "ČSOB", nazev: "Půjčka na bydlení", typ: "su", bydleni: true, min: 200000, max: 2500000, maxMes: c(144), konsolidace: false, bezUcelu: true, sazba: "kalk" },
+    { id: "kb-opt", banka: "KB", nazev: "Optimální půjčka", typ: "su", min: 30000, max: 2500000, maxMes: c(120), maxMesHypo: 96, kratsiPod12: 96, konsolidace: true, bezUcelu: true, sazba: "kalk" },
+    { id: "kb-os", banka: "KB", nazev: "Osobní půjčka", typ: "su", min: 30000, max: 2500000, maxMes: c(96), konsolidace: false, bezUcelu: true, sazba: "kalk" },
+    { id: "mbank", banka: "mBank", nazev: "Půjčka PRO (s doložením příjmu)", typ: "su", min: 10000, max: 2000000, maxMes: c(120), maxMesHypo: 96, vekKonec: 75, konsolidace: true, bezUcelu: true, konsMinMes: 4, konsMax: 10, sazba: S.mbank,
+      vekPravidlo: function (vek, P) { return vek > 70 ? (P > 150000 ? { ko: "nad 70 let max. 150 000 Kč" } : { maxMes: 24 }) : {}; } },
+    { id: "rb-min", banka: "RB", nazev: "Minutová půjčka", typ: "su", min: 5000, max: 2000000, maxMes: c(120), maxMesHypo: 96, vekKonec: 75, konsolidace: false, bezUcelu: true, sazba: S.rb },
+    { id: "rb-re", banka: "RB", nazev: "RePůjčka", typ: "su", min: 5000, max: 2000000, maxMes: c(120), maxMesHypo: 96, vekKonec: 75, konsolidace: true, bezUcelu: false, konsMax: 8, sazba: S.rb },
+    { id: "trinity", banka: "Trinity", nazev: "Lepší půjčka", typ: "su", min: 20000, max: 1500000, maxMes: c(98), konsolidace: true, bezUcelu: true, konsMinMes: 12, sazba: "kalk2" },
+    { id: "ucb-cokoliv", banka: "UniCredit", nazev: "Presto na cokoliv", typ: "su", min: 20000, max: 1500000, maxMes: function (P) { return P < 50000 ? 60 : 120; }, maxMesHypo: 96, konsolidace: false, bezUcelu: true, vekPravidlo: ucbVek, sazba: "kalk" },
+    { id: "ucb-prev", banka: "UniCredit", nazev: "Presto převedení", typ: "su", min: 20000, max: 1500000, maxMes: function (P) { return P < 50000 ? 60 : 120; }, maxMesHypo: 96, konsolidace: true, bezUcelu: false, vekPravidlo: ucbVek, sazba: "kalk" },
+    { id: "ucb-byd", banka: "UniCredit", nazev: "Presto na bydlení", typ: "su", bydleni: true, min: 100000, max: 1500000, maxMes: c(120), maxMesHypo: 96, konsolidace: false, bezUcelu: true, vekPravidlo: ucbVek, sazba: "kalk" },
+    { id: "zonky", banka: "Zonky", nazev: "Půjčka", typ: "su", min: 5000, max: 2000000, maxMes: c(120), maxMesHypo: 96, konsolidace: true, bezUcelu: true, sazba: "kalk" },
+    // stavební spoření – jen na bydlení, registry bez negativního záznamu
+    { id: "mp", banka: "Modrá pyramida", nazev: "Půjčka na bydlení", typ: "ss", min: 20000, max: 2500000, maxMes: c(180), vekKonec: 70, konsolidace: true, bezUcelu: true, sazba: "kalk",
+      dstiMax: function (n) { return n > 240 ? 40 : n > 180 ? 45 : 60; } },
+    { id: "rsts-reko", banka: "Raiffeisen SS", nazev: "REKOpůjčka", typ: "ss", min: 50000, max: 2500000, maxMes: c(240), vekKonec: 72, konsolidace: true, bezUcelu: true, sazba: "kalk",
+      dstiMax: function () { return 65; }, dstiOk: function () { return 45; } },
+    { id: "cs-burinka", banka: "Stavební spořitelna ČS", nazev: "Úvěr od Buřinky", typ: "ss", min: 40000, max: 2500000, maxMes: function (P) { return P > 1000000 ? 300 : 240; }, vekKonec: 74.9, konsolidace: true, bezUcelu: true, sazba: "kalk",
+      dstiMax: function () { return 60; }, dstiOk: function () { return 45; } }
+  ];
+})();
 </script>
 <script>
 (function () {
@@ -514,6 +614,7 @@ window.IV_CONFIG = {
       '<div><label data-l="zust">Zbývá splatit</label><div class="unit"><input data-f="zustatek" data-num inputmode="numeric"><i>Kč</i></div></div>' +
       '<div><label>Splátka měsíčně</label><div class="unit"><input data-f="splatka" data-num inputmode="numeric"><i>Kč</i></div><p class="auto" data-auto hidden></p></div>' +
       '<div><label>Úrok</label><div class="unit"><input data-f="urok" inputmode="decimal" placeholder="např. 12,9"><i>%</i></div></div>' +
+      '<div><label>Splácí už</label><div class="unit"><input data-f="mesicu" inputmode="numeric" maxlength="3"><i>měs.</i></div></div>' +
       '<div><label>Kdo splácí</label><select data-f="kdo"><option>Klient</option><option>Jiný člen domácnosti</option><option>Společně</option></select></div>' +
       '<label class="chk wide"><input type="checkbox" data-f="refi"> Chce refinancovat / sloučit</label>' +
       '</div>';
@@ -531,7 +632,7 @@ window.IV_CONFIG = {
       var a = div.querySelector("[data-auto]");
       a.hidden = auto === null; if (auto !== null) a.textContent = "počítá se " + fmt(auto) + " Kč (" + (CFG.revolvingPct || 5) + " % z limitu)";
       return { typ: typ, rev: rev, veritel: g("veritel").value.trim(), zustatek: zust, splatka: spl, splatkaDsti: spl !== null ? spl : (auto || 0),
-               urok: g("urok").value.trim(), kdo: g("kdo").value, refi: g("refi").checked };
+               urok: g("urok").value.trim(), kdo: g("kdo").value, refi: g("refi").checked, mesicu: nval(g("mesicu")) };
     }).filter(function (l) { return l.veritel || l.zustatek || l.splatka || l.urok; });
   }
   $("addLoan").addEventListener("click", function () { var d = addLoan(); d.querySelector('[data-f="typ"]').focus(); });
@@ -747,6 +848,131 @@ window.IV_CONFIG = {
       (k.save !== null ? (k.save >= 0 ? ", úspora " + fmt(k.save) + " Kč/měs." : ", splátka vyšší o " + fmt(-k.save) + " Kč/měs.") : "");
   }
 
+  /* ---------- vyhodnocení případu (pravidla v1, metodiky nsure k 21. 12. 2026) ---------- */
+  var PROD = window.IV_PRODUKTY || [];
+  function evInputs() {
+    var m = money(), k = kalk();
+    var vek = num("vek"), zam = num("zam_mesicu"), zam2 = txt("zkusebni"), hypo = txt("hypo_ss") === "Ano", byd = txt("bydleni") === "Ano";
+    var zam3 = num("zamitnuto") || 0, bon = txt("bonita"), pob = txt("pobyt");
+    var refi = k.now > 0;                      // nahrazují se splátky stávajících úvěrů
+    var marked = m.loans.filter(function (l) { return l.refi; }), used = refi ? (marked.length ? marked : m.loans) : [];
+    var minMes = used.reduce(function (a, l) { return l.mesicu === null ? a : (a === null ? l.mesicu : Math.min(a, l.mesicu)); }, null);
+    var zustUsed = used.reduce(function (a, l) { return a + (l.zustatek || 0); }, 0);
+    var mimoBanky = m.loans.reduce(function (a, l) { return a + (l.rev ? 0 : (l.zustatek || 0)); }, 0) - used.reduce(function (a, l) { return a + (l.rev ? 0 : (l.zustatek || 0)); }, 0);
+    return { m: m, k: k, vek: vek, zam: zam, zam2: zam2, hypo: hypo, byd: byd, zam3: zam3, bon: bon, pob: pob, refi: refi, used: used, minMes: minMes, zustUsed: zustUsed, jinyDluh: mimoBanky };
+  }
+  function annuity(P, rate, n) { var r = rate / 100 / 12; return Math.round(r ? P * r / (1 - Math.pow(1 + r, -n)) : P / n); }
+  function evaluate() {
+    var I = evInputs(), m = I.m, k = I.k, P = k.P, out = { color: "", reasons: [], ok: [], out: [], sug: "", warn: [] };
+    var ready = P > 0 && m.prijemD > 0;
+    // stopky
+    if (I.bon === "Exekuce / insolvence") { out.color = "red"; out.reasons.push("Exekuce nebo insolvence – neřešíme."); out.sug = "Nesplňuje podmínky"; return out; }
+    if (!ready) { out.color = ""; out.reasons.push(P ? "Doplňte příjmy v části 4." : "Doplňte úvěry v části 3 nebo částku v kalkulačce."); return out; }
+    var suKO = I.zam3 >= 4, registr = I.bon === "Záznam v registru";
+    if (suKO) out.reasons.push(I.zam3 + " zamítnuté žádosti za 3 měsíce – spotřebitelské úvěry teď nepůjdou.");
+    if (registr) out.warn.push("Záznam v registru – banky budou nejspíš zamítat, stavební spoření jen bez negativního záznamu.");
+    if (I.zam2 === "Zkušební doba" || I.zam2 === "Výpovědní doba") out.warn.push(I.zam2 + " – většina bank nepůjčí (výjimky posuzují individuálně).");
+    if (I.zam !== null && I.zam < 3) out.warn.push("V práci / podnikání méně než 3 měsíce – většina bank chce min. 3 měsíce (ČS 4, u OSVČ 6–12).");
+    if (/bez trvalého/.test(I.pob)) out.warn.push("Cizinec bez trvalého pobytu – jen individuálně (RB, ČS, ČSOB).");
+    if (/Mateřská|Jiné/.test(txt("typ_prijmu")) && !num("prijem_dalsi")) out.warn.push("Rodičovský příspěvek nebo jiný příjem jako jediný příjem banky většinou neuznají.");
+    if (I.vek === null) out.warn.push("Doplňte věk – bez něj se nekontrolují věkové limity.");
+    var chosen = Math.round((dec(txt("kalk_roky")) || 10) * 12);
+    PROD.forEach(function (p) {
+      var why = [];
+      if (p.typ === "ss") { if (!I.byd) why.push("jen na bydlení"); if (registr) why.push("registry musí být čisté"); }
+      else { if (suKO) why.push("4+ zamítnutí za 3 měsíce"); if (p.bydleni && !I.byd) why.push("jen na bydlení"); }
+      if (I.refi && !p.konsolidace) why.push("neumí sloučit stávající úvěry");
+      if (!I.refi && !p.bezUcelu) why.push("jen na sloučení úvěrů");
+      if (P < p.min) why.push("min. " + fmt(p.min) + " Kč");
+      if (P > p.max) why.push("max. " + fmt(p.max) + " Kč");
+      if (I.refi && p.konsMinMes && I.minMes !== null && I.minMes < p.konsMinMes) why.push("úvěry musí být splácené min. " + p.konsMinMes + " měs.");
+      if (I.refi && p.konsMax && I.used.length > p.konsMax) why.push("max. " + p.konsMax + " závazků");
+      // doba
+      var n = p.typ === "ss" ? p.maxMes(P) : Math.min(chosen, p.maxMes(P));
+      if (p.typ !== "ss" && I.hypo && p.maxMesHypo) n = Math.min(n, p.maxMesHypo);
+      if (p.id === "trinity") n = Math.min(Math.round(dec(txt("kalk_mesice")) || 98), 98);
+      if (I.vek !== null) {
+        if (p.vekKonec) n = Math.min(n, Math.floor((p.vekKonec - I.vek) * 12));
+        if (p.vekPravidlo) { var vr = p.vekPravidlo(I.vek, P); if (vr.ko) why.push(vr.ko); if (vr.maxMes) n = Math.min(n, vr.maxMes); }
+      }
+      if (n < (p.minMes || 12)) why.push("věk / doba splatnosti");
+      if (p.kratsiPod12 && I.refi && (I.minMes === null || I.minMes < 12)) n = Math.min(n, p.kratsiPod12);
+      var rate = p.sazba === "kalk" ? (dec(txt("kalk_sazba1")) || 5.5) : p.sazba === "kalk2" ? (dec(txt("kalk_sazba2")) || 3.97) : p.sazba;
+      var pay = n > 0 ? annuity(P, rate, n) : null;
+      var splPo = m.splD - (I.refi ? k.now : 0) + (pay || 0);
+      var dsti = splPo / m.prijemD * 100, zb = m.vydaje ? m.prijemD - splPo - m.vydaje : null;
+      var lim = p.dstiMax ? p.dstiMax(n) : 65, okLim = p.dstiOk ? p.dstiOk(n) : 50;
+      var row = { p: p, n: n, rate: rate, pay: pay, dsti: dsti, zb: zb, save: I.refi ? k.now - pay : null, why: why, color: "" };
+      if (!why.length) {
+        if (zb !== null && zb <= 0) why.push("po výdajích nic nezbude");
+        else if (dsti > lim) why.push("DSTI " + pct(dsti) + " > " + lim + " %");
+        else row.color = dsti <= okLim ? "green" : "orange";
+      }
+      (why.length ? out.out : out.ok).push(row);
+    });
+    // mBank konsolidace bez dokládání příjmu – DSTI se neposuzuje
+    if (I.refi && !suKO) {
+      var mb = [], P2 = P;
+      if (P2 > I.zustUsed * 1.05) mb.push("navýšení max. 5 % (" + fmt(Math.floor(I.zustUsed * 1.05)) + " Kč)");
+      if (I.used.length > 10) mb.push("max. 10 závazků");
+      if (I.minMes !== null && I.minMes < 4) mb.push("úvěry splácené min. 4 měsíce");
+      if (P2 > 2000000) mb.push("max. 2 000 000 Kč");
+      var n2 = I.hypo ? 96 : Math.min(chosen, 120);
+      if (I.vek !== null) { if (I.vek > 70) { if (P2 > 150000) mb.push("nad 70 let max. 150 000 Kč"); n2 = Math.min(n2, 24); } n2 = Math.min(n2, Math.floor((75 - I.vek) * 12)); }
+      if (n2 < 12) mb.push("věk");
+      var mbp = { id: "mbank-bp", banka: "mBank", nazev: "Půjčka PRO – konsolidace bez dokládání příjmu", typ: "su" };
+      var pay2 = n2 >= 12 ? annuity(P2, CFG.sazby.mbankBezPrijmu, n2) : null;
+      if (pay2 !== null && pay2 >= k.now) mb.push("splátka by vyšla vyšší než dnes (" + fmt(pay2) + " Kč)");
+      var row2 = { p: mbp, n: n2, rate: CFG.sazby.mbankBezPrijmu, pay: pay2, dsti: null, zb: null, save: pay2 !== null ? k.now - pay2 : null, why: mb, color: mb.length ? "" : "orange", note: "DSTI se neposuzuje" };
+      (mb.length ? out.out : out.ok).push(row2);
+    }
+    var g = out.ok.filter(function (r) { return r.color === "green"; }).length;
+    out.color = g ? "green" : out.ok.length ? "orange" : "red";
+    if (out.warn.length && out.color === "green") out.color = "orange";
+    if (out.color === "red") {
+      var bezSS = suKO && !out.ok.length;
+      out.reasons.push(out.ok.length ? "" : "Žádný produkt teď nevychází.");
+      out.sug = bezSS ? "Řešit později" : "Nesplňuje podmínky";
+    } else out.sug = "Návrh řešení";
+    out.reasons = out.reasons.filter(Boolean);
+    return out;
+  }
+  function evLine(r) {
+    return r.p.banka + " " + r.p.nazev + ": splátka " + fmt(r.pay) + " Kč, " + doba(r.n) + ", " + String(r.rate).replace(".", ",") + " %" +
+      (r.dsti !== null ? ", DSTI " + pct(r.dsti) : "") + (r.save !== null ? (r.save >= 0 ? ", úspora " + fmt(r.save) + " Kč/měs." : ", o " + fmt(-r.save) + " Kč dražší") : "");
+  }
+  var EVC = { green: "Řešitelné", orange: "Řešitelné s podmínkou", red: "Teď neřešitelné" };
+  function evText() {
+    var e = evaluate(); if (!e.color) return "";
+    var L = ["Vyhodnocení: " + EVC[e.color].toUpperCase()];
+    e.reasons.concat(e.warn).forEach(function (s) { L.push("- " + s); });
+    if (e.ok.length) { L.push("Vhodné produkty:"); e.ok.forEach(function (r) { L.push("- " + evLine(r) + (r.note ? " (" + r.note + ")" : "")); }); }
+    return L.join("\n");
+  }
+  function evUi() {
+    var e = evaluate(), box = $("evBox");
+    box.className = "ev ev-" + (e.color || "none");
+    $("evTitle").textContent = e.color ? EVC[e.color] : "Zatím nelze vyhodnotit";
+    $("evSug").innerHTML = e.sug ? "Navrhovaný výsledek hovoru: <b>" + esc(e.sug) + "</b>" : "";
+    $("evUse").hidden = !e.sug || radio("vysledek") === e.sug; $("evUse").dataset.v = e.sug || "";
+    $("evReasons").innerHTML = e.reasons.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") +
+      e.warn.map(function (s) { return '<li class="w">' + esc(s) + "</li>"; }).join("");
+    var row = function (r) {
+      return "<tr class='" + r.color + "'><td><b>" + esc(r.p.banka) + "</b> " + esc(r.p.nazev) + (r.note ? "<small>" + esc(r.note) + "</small>" : "") + "</td><td>" + fmt(r.pay) + " Kč</td><td>" + doba(r.n) +
+        "</td><td>" + String(r.rate).replace(".", ",") + " %</td><td>" + (r.dsti !== null ? pct(r.dsti) : "–") + "</td><td>" +
+        (r.save !== null ? (r.save >= 0 ? "+" + fmt(r.save) : "−" + fmt(-r.save)) + " Kč" : "–") + "</td></tr>";
+    };
+    $("evOk").innerHTML = e.ok.length ? "<table class='ev-t'><thead><tr><th>Produkt</th><th>Splátka</th><th>Doba</th><th>Sazba</th><th>DSTI po</th><th>Úspora/měs.</th></tr></thead><tbody>" +
+      e.ok.map(row).join("") + "</tbody></table>" : "";
+    $("evOutWrap").hidden = !e.out.length;
+    $("evOutN").textContent = e.out.length;
+    $("evOut").innerHTML = e.out.map(function (r) { return "<li><b>" + esc(r.p.banka) + "</b> " + esc(r.p.nazev) + " – " + esc(r.why.join(", ")) + "</li>"; }).join("");
+  }
+  $("evUse").addEventListener("click", function () {
+    var v = this.dataset.v, r = f.querySelector('input[name="vysledek"][value="' + v + '"]');
+    if (r) { r.checked = true; $("vysledek").classList.remove("bad"); refresh(); }
+  });
+
   function osobN() { var o = txt("pocet_osob"); return o ? parseInt(o, 10) : 0; }
   function household() {
     var n = osobN(), box = $("detiBox"), sel = $("deti");
@@ -806,6 +1032,9 @@ window.IV_CONFIG = {
     add("DSTI klienta", pct(m.dstiK)); add("DSTI domácnosti", pct(m.dstiD));
     add("Splácení", txt("bonita"));
     add("Kalkulačka", kalkLine());
+    add("Věk", txt("vek")); add("Pobyt", txt("pobyt")); add("V práci (měs.)", txt("zam_mesicu")); add("Zkušební/výpovědní doba", txt("zkusebni"));
+    add("Hypotéka / stavebko", txt("hypo_ss")); add("Zamítnuté žádosti za 3 měs.", txt("zamitnuto")); add("Bydlení", txt("bydleni"));
+    var evt = evText(); if (evt) { L.push(""); L.push(evt); }
     var c = calc(); if (c.length) { L.push(""); L.push("Orientačně: " + c.join(" · ")); }
     if (txt("poznamka")) { L.push(""); L.push("Poznámka:"); L.push(txt("poznamka")); }
     return L.join("\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -837,6 +1066,7 @@ window.IV_CONFIG = {
     $("zatPo").hidden = pk.zatPo === null; if (pk.zatPo !== null) $("zatPo").textContent = "Po " + (kn === "Trinity" ? "Trinity" : "refinancování") + ": " + pct(pk.zatPo);
     $("zbyvaPo").hidden = pk.zbyvaPo === null;
     if (pk.zbyvaPo !== null) { $("zbyvaPo").textContent = "Po " + (kn === "Trinity" ? "Trinity" : "refinancování") + ": " + (pk.zbyvaPo < 0 ? "−" : "") + fmt(Math.abs(pk.zbyvaPo)) + " Kč"; $("zbyvaPo").classList.toggle("minus", pk.zbyvaPo < 0); }
+    evUi();
     $("sum").textContent = summary();
     $("calc").innerHTML = calc().map(function (s) { return "<div>" + s + "</div>"; }).join("");
   }
@@ -900,6 +1130,9 @@ window.IV_CONFIG = {
       dsti_klient: m.dstiK === null ? "" : (Math.round(m.dstiK * 10) / 10).toString(),
       dsti_domacnost: m.dstiD === null ? "" : (Math.round(m.dstiD * 10) / 10).toString(),
       bonita: txt("bonita"),
+      vek: digits(txt("vek")), pobyt: txt("pobyt"), zam_mesicu: digits(txt("zam_mesicu")), zkusebni: txt("zkusebni"), hypo_ss: txt("hypo_ss"),
+      zamitnuto: digits(txt("zamitnuto")), bydleni: txt("bydleni"),
+      vyhodnoceni: (function () { var e = evaluate(); return e.color ? EVC[e.color] : ""; })(), vyhodnoceni_text: evText(),
       kalkulacka: kalkLine(), kalk_splatka: (function () { var k = kalk(); return k.pay === null ? "" : String(k.pay); })(),
       kalk_uspora: (function () { var k = kalk(); return k.save === null ? "" : String(k.save); })(),
       zatizeni: (function () { var p = poKalk(); return p.zat === null ? "" : (Math.round(p.zat * 10) / 10).toString(); })(),

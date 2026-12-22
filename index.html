@@ -922,8 +922,8 @@ window.IV_CONFIG = {
     if (I.bon === "Exekuce / insolvence") { out.color = "red"; out.reasons.push("Exekuce nebo insolvence – neřešíme."); out.sug = "Nesplňuje podmínky"; return out; }
     if (!ready) { out.color = ""; out.reasons.push(P ? "Doplňte příjmy v části 4." : "Doplňte úvěry v části 3 nebo částku v kalkulačce."); return out; }
     var suKO = I.zam3 >= 3, registr = I.bon === "Záznam v registru";
-    if (suKO) { out.color = "red"; out.reasons.push(I.zam3 + " zamítnuté žádosti za 3 měsíce – 3 měsíce od poslední žádosti nikde nežádat (ani stavebko), ozvat se po 2,5 měsíci. Karty a kontokorent držet pod 75 % limitu."); out.sug = "Řešit později"; return out; }
-    if (I.zam3 > 0) out.warn.push(I.zam3 + " zamítnutí za 3 měsíce – nejdřív výpis z registrů; banka, která nedávno zamítla, teď ne (RSTS 1–2 zamítnutí obvykle nevadí).");
+    if (suKO) out.reasons.push(I.zam3 + " zamítnuté žádosti za 3 měsíce – v bankách 3 měsíce od poslední žádosti nežádat (ozvat se po 2,5 měsíci), karty a kontokorent pod 75 % limitu. Stavební spoření jde.");
+    else if (I.zam3 > 0) out.warn.push(I.zam3 + " zamítnutí za 3 měsíce – nejdřív výpis z registrů; banka, která nedávno zamítla, teď ne.");
     if (I.bon === "Odklad splátek") out.warn.push("Odklad splátek – jde na risk, bezpečně až po 4 řádných splátkách. Doložit, že šlo o odklad, ne restrukturalizaci (restrukturalizace = 1–3 roky nežádat). Nejdřív výpis z registrů.");
     if (I.bon === "Občas zpoždění") out.warn.push("Zpoždění – v posledním měsíci = teď nežádat; prodlení 2+ týdny v posledních 3 měsících = žádat až třetí měsíc po něm. Nejdřív výpis z registrů.");
     var vypl = txt("vyplata_banka");
@@ -957,7 +957,9 @@ window.IV_CONFIG = {
         }
       }
       else {
+        if (suKO) why.push("3+ zamítnutí za 3 měsíce");
         if (p.bydleni && !I.byd) why.push("jen na bydlení");
+        if (p.banka === "Zonky") why.push("máme ve spolupráci, ale teď neděláme");
         if (p.banka === "ČSOB") why.push("spotřebitelské úvěry přes nás teď neděláme (výjimku jen předem s paní Petržalkovou)");
         if (p.banka === "ČS" && vypl !== "ČS") notes.push("jen když tam chodí výplata nebo má předschválenou nabídku");
         if (p.banka === "KB" && vypl !== "KB") notes.push("přes bankéřku, hlavně vlastní klienti KB");

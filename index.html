@@ -352,6 +352,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
           <select id="prijem_odkud"><option value="">—</option><option>Z ČR</option><option>Ze zahraničí</option></select>
         </div>
         <div>
+          <label for="vyplata_banka">Výplata chodí do</label>
+          <select id="vyplata_banka"><option value="">—</option><option>RB</option><option>ČS</option><option>ČSOB</option><option>KB</option><option>mBank</option><option>UniCredit</option><option>Trinity</option><option>Moneta</option><option>Air Bank</option><option>Fio</option><option>Jiná banka</option></select>
+        </div>
+        <div>
           <label for="zam_mesicu">V současné práci / podnikání</label>
           <div class="unit"><input id="zam_mesicu" inputmode="numeric" maxlength="3"><i>měs.</i></div>
         </div>
@@ -523,7 +527,7 @@ window.IV_CONFIG = {
   // Kreditka / kontokorent bez vyplněné splátky: do DSTI se počítá toto % z limitu.
   revolvingPct: 5,
   // Sazby pro vyhodnocení (% p.a.). Ostatní banky počítají se sazbou z kalkulačky 1, Trinity se sazbou z kalkulačky 2.
-  sazby: { rb: 4.99, mbank: 4.99, mbankBezPrijmu: 6.9 },
+  sazby: { rb: 4.99, mbank: 4.99, mbankBezPrijmu: 6.9, ucb: 5.55, rsts: 5.95 },
   source: "formular-poradce"
 };
 </script>
@@ -537,8 +541,7 @@ window.IV_CONFIG = {
   var c = function (v) { return function () { return v; }; };
   var cs = function (P) { return P < 5000 ? 12 : P < 10000 ? 24 : P < 20000 ? 48 : P < 200000 ? 96 : P < 500000 ? 108 : 120; };
   var ucbVek = function (vek, P) {
-    if (vek >= 75) return P > 50000 ? { ko: "od 75 let max. 50 000 Kč" } : { maxMes: 36 };
-    if (vek >= 67) return P > 150000 ? { ko: "67–75 let max. 150 000 Kč" } : { maxMes: Math.floor((75 - vek) * 12) };
+    if (vek >= 65) return P > 50000 ? { ko: "od 65 let max. 50 000 Kč" } : { maxMes: Math.max(12, Math.floor((75 - vek) * 12)) };
     return {};
   };
   var S = window.IV_CONFIG.sazby;
@@ -554,15 +557,16 @@ window.IV_CONFIG = {
       vekPravidlo: function (vek, P) { return vek > 70 ? (P > 150000 ? { ko: "nad 70 let max. 150 000 Kč" } : { maxMes: 24 }) : {}; } },
     { id: "rb-min", banka: "RB", nazev: "Minutová půjčka", typ: "su", min: 5000, max: 2000000, maxMes: c(120), maxMesHypo: 96, vekKonec: 75, konsolidace: false, bezUcelu: true, sazba: S.rb },
     { id: "rb-re", banka: "RB", nazev: "RePůjčka", typ: "su", min: 5000, max: 2000000, maxMes: c(120), maxMesHypo: 96, vekKonec: 75, konsolidace: true, bezUcelu: false, konsMax: 8, sazba: S.rb },
-    { id: "trinity", banka: "Trinity", nazev: "Lepší půjčka", typ: "su", min: 20000, max: 1500000, maxMes: c(98), konsolidace: true, bezUcelu: true, konsMinMes: 12, sazba: "kalk2" },
-    { id: "ucb-cokoliv", banka: "UniCredit", nazev: "Presto na cokoliv", typ: "su", min: 20000, max: 1500000, maxMes: function (P) { return P < 50000 ? 60 : 120; }, maxMesHypo: 96, konsolidace: false, bezUcelu: true, vekPravidlo: ucbVek, sazba: "kalk" },
-    { id: "ucb-prev", banka: "UniCredit", nazev: "Presto převedení", typ: "su", min: 20000, max: 1500000, maxMes: function (P) { return P < 50000 ? 60 : 120; }, maxMesHypo: 96, konsolidace: true, bezUcelu: false, vekPravidlo: ucbVek, sazba: "kalk" },
-    { id: "ucb-byd", banka: "UniCredit", nazev: "Presto na bydlení", typ: "su", bydleni: true, min: 100000, max: 1500000, maxMes: c(120), maxMesHypo: 96, konsolidace: false, bezUcelu: true, vekPravidlo: ucbVek, sazba: "kalk" },
+    { id: "trinity", banka: "Trinity", nazev: "Lepší půjčka", typ: "su", min: 20000, max: 1500000, maxMes: c(98), konsolidace: true, bezUcelu: true, konsMinMes: 1, sazba: "kalk2",
+      vekPravidlo: function (vek) { return vek > 70 ? { maxMes: 60 } : {}; } },
+    { id: "ucb-cokoliv", banka: "UniCredit", nazev: "Presto na cokoliv", typ: "su", min: 20000, max: 1500000, maxCizi: 1250000, maxUveru: 6, maxMes: function (P) { return P < 50000 ? 60 : 120; }, maxMesHypo: 96, konsolidace: false, bezUcelu: true, vekPravidlo: ucbVek, sazba: S.ucb },
+    { id: "ucb-prev", banka: "UniCredit", nazev: "Presto převedení", typ: "su", min: 20000, max: 1500000, maxCizi: 1250000, maxUveru: 6, maxMes: function (P) { return P < 50000 ? 60 : 120; }, maxMesHypo: 96, konsolidace: true, bezUcelu: false, vekPravidlo: ucbVek, sazba: S.ucb },
+    { id: "ucb-byd", banka: "UniCredit", nazev: "Presto na bydlení", typ: "su", bydleni: true, min: 100000, max: 1500000, maxCizi: 1250000, maxUveru: 6, maxMes: c(120), maxMesHypo: 96, konsolidace: false, bezUcelu: true, vekPravidlo: ucbVek, sazba: S.ucb },
     { id: "zonky", banka: "Zonky", nazev: "Půjčka", typ: "su", min: 5000, max: 2000000, maxMes: c(120), maxMesHypo: 96, konsolidace: true, bezUcelu: true, sazba: "kalk" },
     // stavební spoření – jen na bydlení, registry bez negativního záznamu (příjmy podle typu se u nich zatím nekontrolují)
     { id: "mp", banka: "Modrá pyramida", nazev: "Půjčka na bydlení", typ: "ss", min: 20000, max: 2500000, maxMes: c(180), vekKonec: 70, konsolidace: true, bezUcelu: true, sazba: "kalk",
       dstiMax: function (n) { return n > 240 ? 40 : n > 180 ? 45 : 60; } },
-    { id: "rsts-reko", banka: "Raiffeisen SS", nazev: "REKOpůjčka", typ: "ss", ucelCestne: true, min: 50000, max: 2500000, maxMes: c(240), vekKonec: 72, konsolidace: true, bezUcelu: true, sazba: "kalk",
+    { id: "rsts-reko", banka: "Raiffeisen SS", nazev: "REKOpůjčka", typ: "ss", ucelCestne: true, min: 50000, max: 2500000, maxMes: c(240), vekKonec: 72, konsolidace: true, bezUcelu: true, sazba: S.rsts,
       dstiMax: function () { return 65; }, dstiOk: function () { return 45; } },
     { id: "cs-burinka", banka: "Stavební spořitelna ČS", nazev: "Úvěr od Buřinky", typ: "ss", ucelCestne: true, min: 40000, max: 2500000, maxMes: function (P) { return P > 1000000 ? 300 : 240; }, vekKonec: 74.9, konsolidace: true, bezUcelu: true, sazba: "kalk",
       dstiMax: function () { return 60; }, dstiOk: function () { return 45; } }
@@ -917,12 +921,16 @@ window.IV_CONFIG = {
     // stopky
     if (I.bon === "Exekuce / insolvence") { out.color = "red"; out.reasons.push("Exekuce nebo insolvence – neřešíme."); out.sug = "Nesplňuje podmínky"; return out; }
     if (!ready) { out.color = ""; out.reasons.push(P ? "Doplňte příjmy v části 4." : "Doplňte úvěry v části 3 nebo částku v kalkulačce."); return out; }
-    var suKO = I.zam3 >= 4, registr = I.bon === "Záznam v registru";
-    if (suKO) out.reasons.push(I.zam3 + " zamítnuté žádosti za 3 měsíce – spotřebitelské úvěry teď nepůjdou.");
+    var suKO = I.zam3 >= 3, registr = I.bon === "Záznam v registru";
+    if (suKO) { out.color = "red"; out.reasons.push(I.zam3 + " zamítnuté žádosti za 3 měsíce – 3 měsíce od poslední žádosti nikde nežádat (ani stavebko), ozvat se po 2,5 měsíci. Karty a kontokorent držet pod 75 % limitu."); out.sug = "Řešit později"; return out; }
+    if (I.zam3 > 0) out.warn.push(I.zam3 + " zamítnutí za 3 měsíce – nejdřív výpis z registrů; banka, která nedávno zamítla, teď ne (RSTS 1–2 zamítnutí obvykle nevadí).");
+    if (I.bon === "Odklad splátek") out.warn.push("Odklad splátek – jde na risk, bezpečně až po 4 řádných splátkách. Doložit, že šlo o odklad, ne restrukturalizaci (restrukturalizace = 1–3 roky nežádat). Nejdřív výpis z registrů.");
+    if (I.bon === "Občas zpoždění") out.warn.push("Zpoždění – v posledním měsíci = teď nežádat; prodlení 2+ týdny v posledních 3 měsících = žádat až třetí měsíc po něm. Nejdřív výpis z registrů.");
+    var vypl = txt("vyplata_banka");
+    if (/Moneta|Air Bank|Fio/.test(vypl)) out.warn.push(vypl + " – s touto bankou nespolupracujeme.");
     if (registr) out.warn.push("Záznam v registru – banky budou nejspíš zamítat, stavební spoření jen bez negativního záznamu.");
 
 
-    if (I.pob && I.pob !== "Občan ČR") out.warn.push("Cizinec – u stavebního spoření posuďte pobyt individuálně.");
     if (!txt("typ_prijmu")) out.warn.push("Doplňte typ příjmu – bez něj se nekontroluje, které banky ho uznají.");
     if (I.vek === null) out.warn.push("Doplňte věk – bez něj se nekontrolují věkové limity.");
     var chosen = Math.round((dec(txt("kalk_roky")) || 10) * 12);
@@ -937,8 +945,26 @@ window.IV_CONFIG = {
         if (!I.byd && cestne) notes.push("účel bydlení stačí čestným prohlášením, bez navýšení");
         if (!I.byd && p.ucelCestne && !cestne) notes.push(I.refi ? "refinancování stačí čestným prohlášením, navýšení jen s doloženým účelem bydlení" : "nové peníze jen s doloženým účelem bydlení");
         if (registr) why.push("registry musí být čisté");
+        if (p.id === "rsts-reko") {
+          if (I.refi && I.used.some(function (l) { return l.rev || /Leasing/.test(l.typ); })) notes.push("karty, kontokorent, revolving, leasing a úvěr na auto RSTS nerefinancuje");
+          if (P > 2000000) notes.push("nad 2 mil. Kč jen 2 žadatelé");
+          if (P > 1500000 && m.prijemK < 50000 && m.prijemD < 70000) why.push("nad 1,5 mil. Kč příjem jednoho 50 000 Kč nebo obou 70 000 Kč");
+          if (I.pob === "Mimo EU – bez trvalého pobytu") notes.push("přechodný pobyt: příjem v ČR aspoň 12 měsíců");
+        } else {
+          if (p.id === "cs-burinka") notes.push("až když zamítne RSTS, víc dokládání a faktury");
+          if (p.id === "mp") notes.push("přes linku");
+          if (I.pob && I.pob !== "Občan ČR") notes.push("cizinec – ověřit individuálně");
+        }
       }
-      else { if (suKO) why.push("4+ zamítnutí za 3 měsíce"); if (p.bydleni && !I.byd) why.push("jen na bydlení"); }
+      else {
+        if (p.bydleni && !I.byd) why.push("jen na bydlení");
+        if (p.banka === "ČSOB") why.push("spotřebitelské úvěry přes nás teď neděláme (výjimku jen předem s paní Petržalkovou)");
+        if (p.banka === "ČS" && vypl !== "ČS") notes.push("jen když tam chodí výplata nebo má předschválenou nabídku");
+        if (p.banka === "KB" && vypl !== "KB") notes.push("přes bankéřku, hlavně vlastní klienti KB");
+        if (p.banka === "RB" && I.zahr && I.pob === "Občan SR") why.push("Slovák se mzdou ze zahraničí – linka RB doporučila nezkoušet");
+        if (p.maxCizi && vypl !== "UniCredit" && P > p.maxCizi) why.push("max. " + fmt(p.maxCizi) + " Kč (klient UniCredit 1 500 000 Kč)");
+        if (p.maxUveru && m.loans.length > p.maxUveru) why.push((p.maxUveru + 1) + " a víc úvěrů zamítne na registrech");
+      }
       if (I.refi && !p.konsolidace) why.push("neumí sloučit stávající úvěry");
       if (!I.refi && !p.bezUcelu) why.push("jen na sloučení úvěrů");
       if (P < p.min) why.push("min. " + fmt(p.min) + " Kč");
@@ -962,7 +988,9 @@ window.IV_CONFIG = {
       var splPo = (ss ? m.splD - (I.refi ? k.now : 0) : m.splK - (I.refi ? I.nowK : 0)) + (pay || 0);
       if (!prij) why.push("žadatel nemá vlastní příjem");
       var dsti = prij ? splPo / prij * 100 : 999, zb = m.vydaje ? prij - splPo - m.vydaje : null;
-      var lim = p.dstiMax ? p.dstiMax(n) : 65, okLim = p.dstiOk ? p.dstiOk(n) : 50;
+      var lim = p.dstiMax ? p.dstiMax(n) : 65, okLim = p.dstiOk ? p.dstiOk(n) : 40;
+      if (!ss && dsti > 50 && dsti <= lim) notes.push(p.banka === "mBank" ? "DSTI nad 50 % – mBank jde výš, ověřit kalkulačkou banky" : "DSTI nad 50 % – jen vybrané banky, ověřit kalkulačkou banky");
+      else if (!ss && dsti > okLim && dsti <= 50) notes.push("DSTI 40–50 % – podle banky");
       var row = { p: p, n: n, rate: rate, pay: pay, dsti: dsti, zb: zb, save: I.refi ? k.now - pay : null, why: why, color: "" };
       if (!why.length) {
         if (zb !== null && zb <= 0) why.push("po výdajích nic nezbude");
@@ -985,9 +1013,10 @@ window.IV_CONFIG = {
       var mbp = { id: "mbank-bp", banka: "mBank", nazev: "Půjčka PRO – konsolidace bez dokládání příjmu", typ: "su" };
       var pay2 = n2 >= 12 ? annuity(P2, CFG.sazby.mbankBezPrijmu, n2) : null;
       if (pay2 !== null && pay2 >= k.now) mb.push("splátka by vyšla vyšší než dnes (" + fmt(pay2) + " Kč)");
-      var row2 = { p: mbp, n: n2, rate: CFG.sazby.mbankBezPrijmu, pay: pay2, dsti: null, zb: null, save: pay2 !== null ? k.now - pay2 : null, why: mb, color: mb.length ? "" : "orange", note: "DSTI se neposuzuje" };
+      var row2 = { p: mbp, n: n2, rate: CFG.sazby.mbankBezPrijmu, pay: pay2, dsti: null, zb: null, save: pay2 !== null ? k.now - pay2 : null, why: mb, color: mb.length ? "" : "orange", note: "DSTI se neposuzuje; banka si může kdykoliv vyžádat 3 výpisy, pak žádost bez nich končí" };
       (mb.length ? out.out : out.ok).push(row2);
     }
+    if (vypl && !/Moneta|Air Bank|Fio|Jiná/.test(vypl)) out.reasons.push("Začít u banky, kam chodí výplata (" + vypl + ") – podívat se na předschválenou nabídku v bankovnictví." + (vypl === "RB" ? " Klient RB příjem nedokládá." : ""));
     var g = out.ok.filter(function (r) { return r.color === "green"; }).length;
     out.color = g ? "green" : out.ok.length ? "orange" : "red";
     if (out.warn.length && out.color === "green") out.color = "orange";
@@ -1094,7 +1123,7 @@ window.IV_CONFIG = {
     add("DSTI klienta", pct(m.dstiK)); add("DSTI domácnosti", pct(m.dstiD));
     add("Splácení", txt("bonita"));
     add("Kalkulačka", kalkLine());
-    add("Věk", txt("vek")); add("Pobyt", txt("pobyt")); add("Příjem", txt("prijem_odkud")); add("V práci (měs.)", txt("zam_mesicu")); add("Zkušební/výpovědní doba", txt("zkusebni"));
+    add("Věk", txt("vek")); add("Pobyt", txt("pobyt")); add("Příjem", txt("prijem_odkud")); add("Výplata do", txt("vyplata_banka")); add("V práci (měs.)", txt("zam_mesicu")); add("Zkušební/výpovědní doba", txt("zkusebni"));
     add("Hypotéka", txt("hypo_ss")); add("Zamítnuté žádosti za 3 měs.", txt("zamitnuto")); add("Bydlení", txt("bydleni"));
     var evt = evText(); if (evt) { L.push(""); L.push(evt); }
     var c = calc(); if (c.length) { L.push(""); L.push("Orientačně: " + c.join(" · ")); }
@@ -1192,7 +1221,7 @@ window.IV_CONFIG = {
       dsti_klient: m.dstiK === null ? "" : (Math.round(m.dstiK * 10) / 10).toString(),
       dsti_domacnost: m.dstiD === null ? "" : (Math.round(m.dstiD * 10) / 10).toString(),
       bonita: txt("bonita"),
-      vek: digits(txt("vek")), pobyt: txt("pobyt"), prijem_odkud: txt("prijem_odkud"), zam_mesicu: digits(txt("zam_mesicu")), zkusebni: txt("zkusebni"), hypo_ss: txt("hypo_ss"),
+      vek: digits(txt("vek")), pobyt: txt("pobyt"), prijem_odkud: txt("prijem_odkud"), vyplata_banka: txt("vyplata_banka"), zam_mesicu: digits(txt("zam_mesicu")), zkusebni: txt("zkusebni"), hypo_ss: txt("hypo_ss"),
       zamitnuto: digits(txt("zamitnuto")), bydleni: txt("bydleni"),
       vyhodnoceni: (function () { var e = evaluate(); return e.color ? EVC[e.color] : ""; })(), vyhodnoceni_text: evText(),
       kalkulacka: kalkLine(), kalk_splatka: (function () { var k = kalk(); return k.pay === null ? "" : String(k.pay); })(),

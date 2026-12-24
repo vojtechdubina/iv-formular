@@ -362,7 +362,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
         </div>
         <div>
           <label for="vyplata_banka">Výplata chodí do</label>
-          <select id="vyplata_banka"><option value="">—</option><option>RB</option><option>ČS</option><option>ČSOB</option><option>KB</option><option>mBank</option><option>UniCredit</option><option>Trinity</option><option>Moneta</option><option>Air Bank</option><option>Fio</option><option>Jiná banka</option></select>
+          <select id="vyplata_banka"><option value="">—</option><option value="RB">RB – Raiffeisenbank</option><option value="ČS">ČS – Česká spořitelna</option><option value="ČSOB">ČSOB – Československá obchodní banka</option><option value="KB">KB – Komerční banka</option><option>mBank</option><option value="UniCredit">UniCredit – UniCredit Bank</option><option value="Trinity">Trinity – Trinity Bank</option><option value="Moneta">Moneta – MONETA Money Bank</option><option>Air Bank</option><option value="Fio">Fio – Fio banka</option><option>Jiná banka</option></select>
         </div>
         <div>
           <label for="zam_mesicu">V současné práci / podnikání</label>
@@ -822,8 +822,8 @@ window.IV_CONFIG = {
 
   /* ---------- hypoteční pole jen u hypoték ---------- */
   function hypo() { var on = /hypo/i.test(txt("ucel")); f.querySelectorAll(".hypo").forEach(function (el) { el.hidden = !on; }); }
-  function incOther() { ["typ_prijmu", "typ_prijmu_dalsi"].forEach(function (id) { $(id + "_jine").hidden = txt(id) !== "Jiné"; }); }
-  function incType(id) { return txt(id) === "Jiné" && txt(id + "_jine") ? "Jiné – " + txt(id + "_jine") : txt(id); }
+  function incOther() { ["typ_prijmu", "typ_prijmu_dalsi"].forEach(function (id) { var el = $(id + "_jine"), t = txt(id), k = t === "Kombinace"; el.hidden = !k && t !== "Jiné"; el.placeholder = k ? "např. zaměstnání 50 000 + podnikání 25 000" : "Jaký příjem?"; el.title = k ? el.value : ""; }); }
+  function incType(id) { var t = txt(id); return (t === "Jiné" || t === "Kombinace") && txt(id + "_jine") ? t + " – " + txt(id + "_jine") : t; }
   /* ---------- kalkulačka úspory ---------- */
   function dec(v) { var n = parseFloat(String(v || "").replace(/\s/g, "").replace(",", ".")); return isNaN(n) ? null : n; }
   function kalk() {
@@ -1294,6 +1294,6 @@ window.IV_CONFIG = {
   window.IVF = { addLoan: addLoan, refresh: refresh };
 })();
 </script>
-<script src="poslech-form.js?v=7"></script>
+<script src="poslech-form.js?v=8"></script>
 </body>
 </html>

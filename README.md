@@ -19,7 +19,7 @@ Celý web je jeden soubor `index.html`, bez buildu a bez závislostí.
 | `leadEndpoint` | Adresa webhooku z GHL. **Dokud je prázdná, formulář běží ve vývojovém režimu**: nic neodesílá a data vypíše do konzole (F12). |
 | `accessCodeHash` | SHA-256 přístupového kódu (ne kód samotný). |
 | `poradci` | Nepovinný seznam jmen pro našeptávač, např. `["Jan Novák", "Petra Malá"]`. |
-| `revolvingPct` | Kolik % z limitu kreditky/kontokorentu se počítá jako splátka, když není vyplněná (výchozí 5). |
+| `revolvingPct` | Kolik % z limitu kreditky / kontokorentu se vždy počítá do DSTI (výchozí 5), i když je vyplněná jiná splátka. |
 | `kartaSplatky` | Minimální splátka kreditní karty podle banky (% z limitu a nejméně Kč). Banka mimo seznam a kontokorent = `revolvingPct`. |
 | `source` | Hodnota pole `source`, výchozí `formular-poradce`. |
 
@@ -70,7 +70,7 @@ Workflow **Formulář poradce – odkaz u leadu** (spouští se po odeslání do
 | `summary` | celý souhrn → poznámka u kontaktu |
 | `pristupovy_kod`, `source`, `submitted_at` | technické |
 
-**DSTI:** klient = splátky úvěrů „Klient“ + „Společně“ / čistý příjem klienta. Domácnost = všechny splátky / příjem klienta + další příjmy domácnosti. U kreditky a kontokorentu bez vyplněné splátky se počítá `revolvingPct` % z limitu (výchozí 5 %, mění se v `IV_CONFIG`).
+**DSTI:** klient = splátky úvěrů „Klient“ + „Společně“ / čistý příjem klienta. Domácnost = všechny splátky / příjem klienta + další příjmy domácnosti. U kreditky a kontokorentu se místo splátky vždy počítá `revolvingPct` % z limitu (výchozí 5 %, mění se v `IV_CONFIG`).
 
 Povinné ve formuláři: poradce, jméno, telefon **nebo** e-mail, výsledek hovoru, přístupový kód.
 

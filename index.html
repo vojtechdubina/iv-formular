@@ -637,8 +637,8 @@ window.IV_CONFIG = {
   f.querySelectorAll(".inc-type").forEach(function (s) { s.innerHTML = '<option value="">—</option>' + INC.map(function (t) { return "<option>" + t + "</option>"; }).join(""); });
 
   /* ---------- stávající úvěry (víc řádků) ---------- */
-  var LOAN_TYPES = ["Půjčka", "Kreditní karta", "Kontokorent", "Hypotéka", "Leasing", "Jiné"];
-  var REV = /kreditní|kontokorent/i, loanSeq = 0;
+  var LOAN_TYPES = ["Půjčka", "Karta / revolving", "Kontokorent", "Hypotéka", "Leasing", "Jiné"];
+  var REV = /karta|revolving|kreditní|kontokorent/i, loanSeq = 0;
   function nval(el) { var d = digits(el && el.value); return d === "" ? null : Number(d); }
   function addLoan() {
     var id = ++loanSeq, div = document.createElement("div");
@@ -809,7 +809,7 @@ window.IV_CONFIG = {
     if (o.r) { var r = f.querySelector('input[name="vysledek"][value="' + o.r.replace(/"/g, "") + '"]'); if (r) r.checked = true; }
     (o.l || []).forEach(function (x) {
       var div = addLoan();
-      div.querySelectorAll("[data-f]").forEach(function (el) { var v = x[el.dataset.f]; if (el.type === "checkbox") el.checked = !!v; else if (v !== undefined) el.value = v; });
+      div.querySelectorAll("[data-f]").forEach(function (el) { var v = x[el.dataset.f]; if (el.type === "checkbox") el.checked = !!v; else if (v !== undefined) el.value = (el.dataset.f === "typ" && v === "Kreditní karta") ? "Karta / revolving" : v; });
       loanUi(div);
     });
     household(); if (o.f.deti !== undefined) { $("deti").value = o.f.deti; household(); }

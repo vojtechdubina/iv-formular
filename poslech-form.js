@@ -69,11 +69,10 @@
   ];
   function bankIn(s) { s = " " + s + " "; for (var k = 0; k < BANKS.length; k++) if (BANKS[k][1].test(s)) return BANKS[k][0]; return ""; }
   function loanType(s) {
-    if (/kreditk|kreditní kart|(?:[^0-9a-záčďéěíňóřšťúůýž]|^|$)kart[auy](?:[^0-9a-záčďéěíňóřšťúůýž]|^|$)/.test(s)) return "Kreditní karta";
+    if (/revolv|rivolv|velry|goving|kreditk|kreditní kart|(?:[^0-9a-záčďéěíňóřšťúůýž]|^|$)kart[auy](?:[^0-9a-záčďéěíňóřšťúůýž]|^|$)/.test(s)) return "Karta / revolving";
     if (/kontokorent|debet/.test(s)) return "Kontokorent";
     if (/hypoték|hypotéka|hypotéce|hypotéky/.test(s)) return "Hypotéka";
     if (/leasing|lízing/.test(s)) return "Leasing";
-    if (/revolv|rivolv|velry|goving|revolving/.test(s)) return "Jiné";
     return "";
   }
 

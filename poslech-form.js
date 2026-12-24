@@ -448,11 +448,11 @@
 
   box.innerHTML =
     '<section class="card poslech">' +
-    '<h2><b>🎧</b> Poslech hovoru <small>(zkušebně · verze 17)</small></h2>' +
+    '<h2><b>🎧</b> Poslech hovoru <small>(zkušebně · verze 18)</small></h2>' +
     '<p class="hint">Zachytí hovor (Propojení s telefonem) a tvůj mikrofon, přepisuje česky a rovnou vyplňuje pole. Vyplněná pole jsou žlutá – zkontroluj je. Co napíšeš ručně, nepřepíše. Klienta upozorni, že se hovor zpracovává.</p>' +
     '<div class="pl-row"><button type="button" id="plSys">Zvuk hovoru</button><button type="button" id="plMic">Můj mikrofon</button><button type="button" id="plStop" disabled>Zastavit</button>' +
     '<button type="button" id="plShow">Zobrazit přepis</button><button type="button" id="plCopy">Kopírovat přepis</button></div>' +
-    '<p class="hint" id="plStatus"></p><p class="hint pl-int" id="plInt"></p>' +
+    '<div id="plLvl" class="pl-lvl"></div><p class="hint" id="plStatus"></p><p class="hint pl-int" id="plInt"></p>' +
     '<div id="plLog" class="pl-log" hidden></div><ul id="plDone" class="pl-done"></ul></section>';
   var st = function (t, err) { $("plStatus").textContent = t; $("plStatus").style.color = err ? "#b3261e" : ""; };
   if (!webOk) { st(brave ? "V Brave poslech nefunguje – otevři formulář v Edge nebo Chrome." : "Tenhle prohlížeč neumí rozpoznávání řeči – otevři formulář v Edge nebo Chrome.", true); $("plSys").disabled = $("plMic").disabled = true; }
@@ -562,51 +562,118 @@
   function done(t, warn) { var li = document.createElement("li"); li.textContent = (warn ? "⚠ " : "✓ ") + t; if (warn) li.style.color = "#b3261e"; $("plDone").insertBefore(li, $("plDone").firstChild); }
   function tm(at) { var s = Math.round((at - t0) / 1000); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
   function line(key, text) {
-    var at = Date.now(); lines.push({ at: at, who: key === "K" ? "Klient" : "Já", text: text });
-    var p = document.createElement("p"); p.textContent = "[" + tm(at) + "] " + (key === "K" ? "Klient" : "Já") + ": " + text; $("plLog").appendChild(p); $("plLog").scrollTop = 1e9;
+    var at = Date.now(); lines.push({ at: at, who: WHO[key], text: text });
+    var p = document.createElement("p"); p.textContent = "[" + tm(at) + "] " + WHO[key] + ": " + text; $("plLog").appendChild(p); $("plLog").scrollTop = 1e9;
     try { chunks(text).forEach(function (c) { apply(parse(c, ctx, at)); }); } catch (e) { console.error(e); }
   }
   var interim = {};
-  function showInt() { $("plInt").textContent = Object.keys(interim).filter(function (k) { return interim[k]; }).map(function (k) { return (k === "K" ? "Klient" : "Já") + ": " + interim[k] + "…"; }).join("   "); }
+  function showInt() { $("plInt").textContent = Object.keys(interim).filter(function (k) { return interim[k]; }).map(function (k) { return WHO[k] + ": " + interim[k] + "…"; }).join("   "); }
+  /* Každý zdroj (K = hovor, J = mikrofon) má vlastní rozpoznávání i měřič hlasitosti. Když zvuk jde, ale text nechodí,
+     rozpoznávání se samo restartuje. Když nepomůžou ani restarty, oba zdroje se spojí do jednoho přepisu (M). */
+  var NAME = { K: "Zvuk hovoru", J: "Mikrofon", M: "Společný přepis" }, WHO = { K: "Klient", J: "Já", M: "Hovor" };
+  var STUCK = 10, SILENT = 20, ac = null, src = {}, timer = null, lastTick = 0;
+  function ev(text, err) { lines.push({ at: Date.now(), who: "Systém", text: text }); var p = document.createElement("p"); p.style.color = "#8a95a1"; p.textContent = "[" + tm(Date.now()) + "] " + text; $("plLog").appendChild(p); if (err) st(text, true); }
   function rec(key, track) {
-    var on = true, started = 0, r = new SR();
-    r.lang = "cs-CZ"; r.continuous = true; r.interimResults = true;
-    r.onresult = function (e) {
-      var tmp = "";
-      for (var i = e.resultIndex; i < e.results.length; i++) { var res = e.results[i], t = res[0].transcript.trim(); if (res.isFinal) { if (t) line(key, t); } else tmp += t + " "; }
-      interim[key] = tmp.trim(); showInt();
-    };
-    r.onerror = function (e) {
-      if (e.error === "no-speech" || e.error === "aborted") return;
-      st((key === "K" ? "Hovor" : "Mikrofon") + ": rozpoznávání hlásí chybu „" + e.error + "“.", true);
-      if (/not-allowed|network|language-not-supported/.test(e.error)) on = false;
-    };
-    r.onend = function () { interim[key] = ""; showInt(); if (on && track.readyState === "live") setTimeout(go, Date.now() - started > 500 ? 0 : 1000); };
-    function go() { started = Date.now(); try { r.start(track); } catch (x) { on = false; st("Prohlížeč neumí rozpoznávat zvuk hovoru (Edge / Chrome 135+): " + (x.message || x), true); } }
+    var on = true, ok = false, fails = 0, cur = null, o = { heard: 0, restarts: 0 };
+    function go() {
+      if (!on) return;
+      var r = new SR(), began = Date.now(), bad = false; cur = r;
+      r.lang = "cs-CZ"; r.continuous = true; r.interimResults = true;
+      r.onresult = function (e) {
+        if (cur !== r) return;
+        if (o.bad) { o.bad = false; listening(); }
+        ok = true; fails = 0; o.heard = 0; o.restarts = 0;
+        var tmp = "";
+        for (var i = e.resultIndex; i < e.results.length; i++) { var res = e.results[i], t = res[0].transcript.trim(); if (res.isFinal) { if (t) line(key, t); } else tmp += t + " "; }
+        interim[key] = tmp.trim(); showInt();
+      };
+      r.onerror = function (e) {
+        if (cur !== r || e.error === "no-speech" || e.error === "aborted") return;
+        if (/not-allowed|language-not-supported/.test(e.error)) { on = false; ev(NAME[key] + ": prohlížeč rozpoznávání nepovolil („" + e.error + "“).", true); return; }
+        bad = o.bad = true; if (!fails) ev(NAME[key] + ": rozpoznávání hlásí chybu „" + e.error + "“, zkouším znovu.", true);
+      };
+      r.onend = function () {
+        if (cur !== r) return;
+        if (interim[key]) { line(key, interim[key]); interim[key] = ""; } // rozdělaná věta se při konci neztratí
+        showInt();
+        if (!on || track.readyState !== "live") return;
+        fails = bad ? fails + 1 : 0;
+        setTimeout(function () { if (cur === r) go(); }, bad ? Math.min(10000, 1000 * fails) : Date.now() - began > 500 ? 0 : 1000);
+      };
+      try { r.start(track); } catch (x) {
+        if (!ok && x.name !== "InvalidStateError") { on = false; ev("Prohlížeč neumí rozpoznávat zvuk hovoru (Edge / Chrome 135+): " + (x.message || x), true); return; }
+        fails++; setTimeout(function () { if (cur === r) go(); }, 1000);
+      }
+    }
+    o.restart = function () { var old = cur; if (interim[key]) { line(key, interim[key]); interim[key] = ""; showInt(); } cur = null; o.heard = 0; o.restarts++; try { old.abort(); } catch (x) {} setTimeout(go, 300); };
+    o.stop = function () { on = false; var old = cur; if (interim[key]) line(key, interim[key]); interim[key] = ""; showInt(); cur = null; try { old.abort(); } catch (x) {} };
     go();
-    return { stop: function () { on = false; try { r.stop(); } catch (x) {} track.stop(); } };
+    return o;
   }
-  function started(key, track) {
+  function listening() { st("Poslouchám" + (src.K && src.J ? " hovor i mikrofon." : src.K ? " hovor." : " mikrofon.")); }
+  function level(x) { var b = new Float32Array(x.an.fftSize), m = 0; x.an.getFloatTimeDomainData(b); for (var i = 0; i < b.length; i++) m += b[i] * b[i]; return Math.sqrt(m / b.length); }
+  function tick() {
+    var now = Date.now(), dt = Math.min(1.5, (now - lastTick) / 1000); lastTick = now;
+    if (ac && ac.state === "suspended") ac.resume();
+    var html = "", any = false;
+    Object.keys(src).forEach(function (k) {
+      var x = src[k], v = level(x), loud = v > 0.004, r = recs[k];
+      if (loud) { any = true; if (x.told) listening(); x.quiet = 0; x.any = true; x.told = false; if (r) r.heard += dt; } else x.quiet += dt;
+      if (!x.told && x.quiet > (x.any ? 60 : SILENT)) {
+        x.told = true;
+        if (k === "K") ev(x.any ? "Zvuk hovoru: už minutu je ticho. Jestli klienta slyšíš, jde zvuk mimo sdílený výstup počítače." : "Zvuk hovoru: zatím nic nepřichází. Jestli už hovor běží, zkontroluj, že klient hraje z počítače (ne z mobilu nebo přímo do sluchátek mobilu), a sdílej znovu: Celá obrazovka + zvuk systému.", true);
+        else if (!x.any) ev("Mikrofon: nic nepřichází, zkontroluj, který mikrofon má prohlížeč vybraný.", true);
+      }
+      var w = Math.min(100, Math.round(v * 500));
+      html += '<span class="pl-m">' + WHO[k] + ' <i><b style="width:' + w + '%"></b></i> ' + (x.quiet < 3 ? "slyším" : "ticho " + Math.round(x.quiet) + " s") + "</span>";
+    });
+    $("plLvl").innerHTML = html;
+    if (recs.M && any) recs.M.heard += dt;
+    Object.keys(recs).forEach(function (k) {
+      var r = recs[k]; if (!r || r.heard < STUCK) return;
+      if (r.restarts >= 2 && k !== "M" && src.K && src.J) { mix(); return; }
+      if (r.restarts < 3) ev(NAME[k] + ": zvuk jde, ale text nechodí, restartuji rozpoznávání."); // dál už jen potichu
+      r.restart();
+    });
+  }
+  function mix() {
+    ["K", "J"].forEach(function (k) { if (recs[k]) recs[k].stop(); delete recs[k]; });
+    var d = ac.createMediaStreamDestination(); src.K.node.connect(d); src.J.node.connect(d);
+    ev("Prohlížeč nezvládá přepisovat hovor a mikrofon zvlášť. Spojuji je do jednoho přepisu.", true);
+    recs.M = rec("M", d.stream.getAudioTracks()[0]);
+  }
+  function halt(k) { // konec jednoho zdroje
+    var x = src[k]; if (!x) return;
+    delete src[k]; x.node.disconnect(); x.stream.getTracks().forEach(function (t) { t.stop(); });
+    if (recs[k]) recs[k].stop(); delete recs[k];
+    if (recs.M && !src.K && !src.J) { recs.M.stop(); delete recs.M; }
+    $(k === "K" ? "plSys" : "plMic").disabled = !webOk;
+    if (!src.K && !src.J) { clearInterval(timer); timer = null; $("plLvl").innerHTML = ""; $("plStop").disabled = true; if (ac) ac.close(); ac = null; }
+  }
+  function started(key, track, stream) {
     if (t0 === null) t0 = Date.now();
-    recs[key] = rec(key, track);
-    track.addEventListener("ended", function () { if (recs[key]) recs[key].stop(); delete recs[key]; $(key === "K" ? "plSys" : "plMic").disabled = false; });
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    var x = { stream: stream, node: ac.createMediaStreamSource(new MediaStream([track])), an: ac.createAnalyser(), quiet: 0, any: false, told: false };
+    x.an.fftSize = 8192; x.node.connect(x.an); src[key] = x;
+    if (!timer) { lastTick = Date.now(); timer = setInterval(tick, 500); }
+    track.addEventListener("ended", function () { if (src[key] !== x) return; halt(key); ev(NAME[key] + ": sdílení skončilo.", true); });
     $(key === "K" ? "plSys" : "plMic").disabled = true; $("plStop").disabled = false;
-    st("Poslouchám" + (recs.K && recs.J ? " hovor i mikrofon." : recs.K ? " hovor." : " mikrofon."));
+    listening();
+    if (recs.M) { recs.M.stop(); delete recs.M; mix(); } else recs[key] = rec(key, track);
   }
   $("plSys").onclick = function () {
-    navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: "include", selfBrowserSurface: "exclude" }).then(function (s) {
+    navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: "monitor" }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: "include", windowAudio: "system", monitorTypeSurfaces: "include", selfBrowserSurface: "exclude" }).then(function (s) {
       var a = s.getAudioTracks()[0];
       if (!a) { s.getTracks().forEach(function (t) { t.stop(); }); st("Bez zvuku: vyber Celá obrazovka a zaškrtni „Sdílet také zvuk systému“.", true); return; }
-      a.addEventListener("ended", function () { s.getTracks().forEach(function (t) { t.stop(); }); });
-      started("K", a);
+      started("K", a, s);
     }).catch(function (e) { st("Zvuk hovoru se nepřipojil: " + (e.message || e), true); });
   };
   $("plMic").onclick = function () {
-    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (s) { started("J", s.getAudioTracks()[0]); })
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (s) { started("J", s.getAudioTracks()[0], s); })
       .catch(function (e) { st("Mikrofon se nepřipojil: " + (e.message || e), true); });
   };
-  $("plStop").onclick = function () { Object.keys(recs).forEach(function (k) { recs[k].stop(); delete recs[k]; }); $("plSys").disabled = $("plMic").disabled = !webOk; $("plStop").disabled = true; interim = {}; showInt(); st("Zastaveno."); };
+  $("plStop").onclick = function () { ["K", "J"].forEach(halt); interim = {}; showInt(); st("Zastaveno."); };
   $("plShow").onclick = function () { var l = $("plLog"); l.hidden = !l.hidden; this.textContent = l.hidden ? "Zobrazit přepis" : "Skrýt přepis"; };
   if ($("again")) $("again").addEventListener("click", function () { ctx = { loan: null, pend: null }; lines = []; $("plLog").innerHTML = ""; $("plDone").innerHTML = ""; f.querySelectorAll(".ai").forEach(function (el) { el.classList.remove("ai"); }); });
-  $("plCopy").onclick = function () { navigator.clipboard.writeText(lines.map(function (l) { return "[" + tm(l.at) + "] " + l.who + ": " + l.text; }).join("\n")).then(function () { st("Přepis zkopírovaný."); }); };
+  $("plCopy").onclick = function () { navigator.clipboard.writeText(lines.map(function (l) { return "[" + tm(l.at) + "] " + l.who + ": " + l.text; }).join("\n")).then(function () { var old = $("plStatus").textContent, red = !!$("plStatus").style.color; st("Přepis zkopírovaný."); setTimeout(function () { if ($("plStatus").textContent === "Přepis zkopírovaný.") st(old, red); }, 2000); }); };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -19,7 +19,6 @@
     [/(^| )(přijímá|příjemná|příjemné) (z|ze) /gi, "$1příjem má $3 "], [/(^| )pak ti hypot/gi, "$1platí hypot"],
     [/(^| )příjemn[áé](?= \d)/gi, "$1příjem má"], [/(^| )mban( se)?(?= |$)/gi, "$1mbance"], [/(^| )evolving/gi, "$1revolving"],   // „příjemná 50 000“, „mban se“
     [/(^| )za minut\S*(?= žádost)/gi, "$1zamítnuté"], [/(^| )do místnosti(?= |$)/gi, "$1v domácnosti"], [/(^| )(žádné|žádný|nemá|nemáš|nemám) deti(?= |$)/gi, "$1$2 děti"],
-    [/(^| )(?:j?méno|meno) (?:práce|poradce|poradkyně)(?= )/gi, "$1jméno poradce"], [/(^| )meno klienta(?= )/gi, "$1jméno klienta"],
     [/(^| )(zamykací|zamykacích|zabití|zamítací)(?= |$)/gi, "$1zamítnutých"]
   ];
   function fix(text) { return FIX.reduce(function (t, r) { return t.replace(r[0], r[1]); }, String(text)); }
@@ -158,11 +157,6 @@
     var partner = KW.partner.test(s.replace(/ bez (\S+ )?(manžel|přítel|partner|družk)\S*/g, " ")), other = KW.partner.test(dropWith(s));
     if (ctx.pend && now - ctx.pend.t > 20000) ctx.pend = null;
 
-    // jména (rozpoznávání je píše s velkým písmenem)
-    var UP = "[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+", jm = new RegExp("jméno (poradce|klienta)(?: je)? (" + UP + ")(?: (" + UP + "))?").exec(text);
-    if (jm && jm[1] === "poradce") acts.push({ f: "poradce", v: jm[2] + (jm[3] ? " " + jm[3] : "") });
-    else if (jm) { acts.push({ f: "first_name", v: jm[2] }); if (jm[3]) acts.push({ f: "last_name", v: jm[3] }); }
-    else if (/jméno klienta \S/.test(text)) acts.push({ note: "Jméno klienta se nepodařilo rozpoznat, doplň ho ručně." });
 
     // úvěr: věřitel / typ
     var noHypo = negated(s, "hypot");
@@ -421,7 +415,7 @@
 
   box.innerHTML =
     '<section class="card poslech">' +
-    '<h2><b>🎧</b> Poslech hovoru <small>(zkušebně · verze 15)</small></h2>' +
+    '<h2><b>🎧</b> Poslech hovoru <small>(zkušebně · verze 16)</small></h2>' +
     '<p class="hint">Zachytí hovor (Propojení s telefonem) a tvůj mikrofon, přepisuje česky a rovnou vyplňuje pole. Vyplněná pole jsou žlutá – zkontroluj je. Co napíšeš ručně, nepřepíše. Klienta upozorni, že se hovor zpracovává.</p>' +
     '<div class="pl-row"><button type="button" id="plSys">Zvuk hovoru</button><button type="button" id="plMic">Můj mikrofon</button><button type="button" id="plStop" disabled>Zastavit</button>' +
     '<button type="button" id="plShow">Zobrazit přepis</button><button type="button" id="plCopy">Kopírovat přepis</button></div>' +
@@ -462,7 +456,7 @@
     done(label + ": " + el.value);
     return true;
   }
-  var LBL = { poradce: "Poradce", first_name: "Jméno klienta", last_name: "Příjmení klienta", prijem: "Příjem", prijem_dalsi: "Další příjem", vydaje_bydleni: "Bydlení", vydaje_ostatni: "Ostatní výdaje", typ_prijmu: "Typ příjmu", typ_prijmu_jine: "Rozpis příjmu", vyplata_banka: "Výplata chodí do", vek: "Věk",
+  var LBL = { prijem: "Příjem", prijem_dalsi: "Další příjem", vydaje_bydleni: "Bydlení", vydaje_ostatni: "Ostatní výdaje", typ_prijmu: "Typ příjmu", typ_prijmu_jine: "Rozpis příjmu", vyplata_banka: "Výplata chodí do", vek: "Věk",
     zam_mesicu: "V práci (měs.)", zkusebni: "Zkušební doba", hypo_ss: "Hypotéka", zamitnuto: "Zamítnutí", bydleni: "Bydlení (účel)", deti: "Děti", bonita: "Splácení",
     prijem_odkud: "Příjem", ucel: "Účel", castka: "Požadovaná částka", splatnost_let: "Splatnost (let)", termin: "Kdy to potřebuje", kalk_roky: "Kalkulačka – roky", pobyt: "Pobyt", pocet_osob: "Osob v domácnosti", veritel: "u koho", zustatek: "zbývá", splatka: "splátka", urok: "úrok", mesicu: "splácí (měs.)" };
   function apply(acts) {

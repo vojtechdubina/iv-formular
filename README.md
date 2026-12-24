@@ -63,7 +63,7 @@ Workflow **Formulář poradce – odkaz u leadu** (spouští se po odeslání do
 | `splatky_klient` | splátky klienta měsíčně |
 | `zbyva_splatit`, `limity`, `urok_max` | součty / nejvyšší úrok |
 | `prijem`, `typ_prijmu` | čistý příjem klienta |
-| `prijem_dalsi`, `typ_prijmu_dalsi` | další příjmy domácnosti |
+| `prijem_dalsi`, `typ_prijmu_dalsi` | další příjmy domácnosti (u invalidního důchodu i se stupněm: „Invalidní důchod – 3. stupeň“, stejně u `typ_prijmu`) |
 | `prijem_domacnost`, `pocet_osob` | příjem celé domácnosti, počet osob |
 | `dsti_klient`, `dsti_domacnost` | DSTI v % |
 | `bonita`, `poznamka` | |

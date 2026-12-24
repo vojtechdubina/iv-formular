@@ -320,6 +320,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
           <label for="typ_prijmu">Typ příjmu klienta</label>
           <select id="typ_prijmu" class="inc-type"></select>
           <input id="typ_prijmu_jine" class="inc-other" placeholder="Jaký příjem?" hidden>
+          <select id="typ_prijmu_stupen" class="inc-other" aria-label="Stupeň invalidního důchodu" hidden><option value="">Stupeň? Doplň 1, 2 nebo 3</option><option value="1">1. stupeň</option><option value="2">2. stupeň</option><option value="3">3. stupeň</option></select>
         </div>
         <div>
           <label for="prijem_dalsi">Další příjmy domácnosti <small>(partner, další členové; čistě)</small></label>
@@ -329,6 +330,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
           <label for="typ_prijmu_dalsi">Typ dalších příjmů</label>
           <select id="typ_prijmu_dalsi" class="inc-type"></select>
           <input id="typ_prijmu_dalsi_jine" class="inc-other" placeholder="Jaký příjem?" hidden>
+          <select id="typ_prijmu_dalsi_stupen" class="inc-other" aria-label="Stupeň invalidního důchodu" hidden><option value="">Stupeň? Doplň 1, 2 nebo 3</option><option value="1">1. stupeň</option><option value="2">2. stupeň</option><option value="3">3. stupeň</option></select>
         </div>
         <div>
           <label for="pocet_osob">Osob v domácnosti</label>
@@ -593,18 +595,18 @@ window.IV_CONFIG = {
   window.IV_BANKY = {
     "ČS":        { zahrCR: true, pobyt: { sr: "ano", eu_tr: "ano", eu_pr: "podm", mimo_tr: "ano", mimo_bez: "podm" }, zahr: "podm", neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "ano", rp: "doplnek", dpp: "doplnek", zkus: "ne", vyp: "ne", minZam: 4, minOsvc: 12, minPrijem: 7500,
                    pozn: { pobyt: "cizinec bez trvalého pobytu: pobyt / práce v ČR min. 2 roky, příjem z ČR, jinak individuálně", zahr: "jen občan ČR – pendler (SK, PL, DE, AT) nebo mezinárodní instituce, kurz × 0,8", urcita: "do 300 000 Kč smlouva sjednaná na 12 měs., nad 300 000 Kč trvá 12 měs.", duchod: "starobní důchod nelze kombinovat s jiným příjmem (kromě nájmu)", rp: "jako jediný příjem jen do 19 999 Kč" } },
-    "ČSOB":      { pobyt: { sr: "ano", eu_tr: "ano", eu_pr: "podm", mimo_tr: "ano", mimo_bez: "podm" }, zahr: "podm", neurcita: "ano", urcita: "ano", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "podm", rp: "podm", dpp: "ne", zkus: "ne", vyp: "ne", minZam: 3, minOsvc: 6,
+    "ČSOB":      { inv3: "jen", pobyt: { sr: "ano", eu_tr: "ano", eu_pr: "podm", mimo_tr: "ano", mimo_bez: "podm" }, zahr: "podm", neurcita: "ano", urcita: "ano", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "podm", rp: "podm", dpp: "ne", zkus: "ne", vyp: "ne", minZam: 3, minOsvc: 6,
                    pozn: { pobyt: "bez trvalého pobytu doložit korespondenční adresu v ČR, mimo EU individuálně", zahr: "uzná 90 % po přepočtu kurzem ČNB", invalidni: "jen invalidní důchod 3. stupně", rp: "započte max. 11 700 Kč, splatnost max. do konce výplaty dávky" } },
-    "KB":        { zahrCR: true, pobyt: { sr: "ano", eu_tr: "ano", eu_pr: "ano", mimo_tr: "ano", mimo_bez: "ne" }, zahr: "podm", neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "podm", duchod: "ano", invalidni: "podm", rp: "podm", dpp: "podm", zkus: "ne", vyp: "ne", minZam: 3,
+    "KB":        { inv3: "plne", zahrCR: true, pobyt: { sr: "ano", eu_tr: "ano", eu_pr: "ano", mimo_tr: "ano", mimo_bez: "ne" }, zahr: "podm", neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "podm", duchod: "ano", invalidni: "podm", rp: "podm", dpp: "podm", zkus: "ne", vyp: "ne", minZam: 3,
                    pozn: { zahr: "zahraniční příjem jen u občanů ČR", urcita: "poměr musí trvat aspoň 6 měsíců", pausal: "jen pravidelné platby max. od 2 plátců, 12 výpisů", invalidni: "3. stupeň v plné výši, 1. a 2. individuálně", rp: "započte max. 20 000 Kč", dpp: "DPČ ano (trvá 6 měs.), DPP individuálně" } },
     "mBank":     { pobyt: { sr: "ano", eu_tr: "ano", eu_pr: "ne", mimo_tr: "ano", mimo_bez: "ne" }, zahr: "podm", neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "podm", duchod: "ano", invalidni: "doplnek", rp: "doplnek", dpp: "ne", zkus: "ne", vyp: "ne", minZam: 3, minOsvc: 6,
                    pozn: { zahr: "poměr min. 6 měs., příjem se poníží o 20 %", urcita: "smlouva sjednaná na 12 měs. a trvá ještě 3 měs.", pausal: "paušál přímo ne, ale jde přes příjem z obratu: 10–70 % obratů, 6 výpisů, max. 150 000 Kč" } },
     "RB":        { pobyt: { sr: "ano", eu_tr: "ano", eu_pr: "ano", mimo_tr: "ano", mimo_bez: "podm" }, zahr: "ano", neurcita: "ano", urcita: "ano", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "ano", rp: "ano", dpp: "doplnek", zkus: "ano", vyp: "podm", minZam: 0, minOsvc: 12, minPrijem: 12000,
                    pozn: { pobyt: "mimo EU bez trvalého pobytu jen na výjimku, splatnost max. do konce pobytu", duchod: "důchod v hotovosti nebere", vyp: "výpovědní doba se nedoporučuje" } },
     "Trinity":   { pobyt: { sr: "ne", eu_tr: "ne", eu_pr: "ne", mimo_tr: "ne", mimo_bez: "ne" }, zahr: "ne", neurcita: "ano", urcita: "ano", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "doplnek", rp: "ano", dpp: "ano", zkus: "ano", vyp: "ano", minZam: 3, minOsvc: 12 },
-    "UniCredit": { zahrCR: true, pobyt: { sr: "ano", eu_tr: "podm", eu_pr: "ne", mimo_tr: "podm", mimo_bez: "ne" }, zahr: "podm", neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "podm", duchod: "ano", invalidni: "doplnek", rp: "doplnek", dpp: "ne", zkus: "ne", vyp: "ne", minZam: 3, minOsvc: 12,
+    "UniCredit": { inv3: "jen", zahrCR: true, pobyt: { sr: "ano", eu_tr: "podm", eu_pr: "ne", mimo_tr: "podm", mimo_bez: "ne" }, zahr: "podm", neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "podm", duchod: "ano", invalidni: "doplnek", rp: "doplnek", dpp: "ne", zkus: "ne", vyp: "ne", minZam: 3, minOsvc: 12,
                    pozn: { pobyt: "jen s českým rodným číslem a příjmem z ČR", zahr: "jen občan ČR s trvalým pobytem, ne doba určitá, poměr 6+ měs., cizí měna 80 %", urcita: "odpracováno 11 měs. a konec za 2+ měs., jinak doložit prodloužení", pausal: "započte max. 90 000 Kč", invalidni: "jen 3. stupeň, max. 12 000 Kč" } },
-    "Zonky":     { pobyt: { sr: "ano", eu_tr: "ano", eu_pr: "ne", mimo_tr: "podm", mimo_bez: "ne" }, zahr: "podm", neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "podm", rp: "ano", dpp: "doplnek", zkus: "podm", vyp: "ne", minZam: 3, minOsvc: 6, minPrijem: 6000,
+    "Zonky":     { inv3: "plne", pobyt: { sr: "ano", eu_tr: "ano", eu_pr: "ne", mimo_tr: "podm", mimo_bez: "ne" }, zahr: "podm", neurcita: "ano", urcita: "podm", osvc: "ano", pausal: "ano", duchod: "ano", invalidni: "podm", rp: "ano", dpp: "doplnek", zkus: "podm", vyp: "ne", minZam: 3, minOsvc: 6, minPrijem: 6000,
                    pozn: { pobyt: "doložit povolení k trvalému pobytu", zahr: "musí mít vazbu na ČR a dojíždět, ne přes agenturu", urcita: "smlouva musí končit za 3+ měsíce", invalidni: "3. stupeň ano, 1. a 2. individuálně", dpp: "jako hlavní příjem jen u studentů", zkus: "jen individuálně" } }
   };
 })();
@@ -844,8 +846,8 @@ window.IV_CONFIG = {
 
   /* ---------- hypoteční pole jen u hypoték ---------- */
   function hypo() { var on = /hypo/i.test(txt("ucel")); f.querySelectorAll(".hypo").forEach(function (el) { el.hidden = !on; }); }
-  function incOther() { ["typ_prijmu", "typ_prijmu_dalsi"].forEach(function (id) { var el = $(id + "_jine"), t = txt(id), k = t === "Kombinace"; el.hidden = !k && t !== "Jiné"; el.placeholder = k ? "např. zaměstnání 50 000 + podnikání 25 000" : "Jaký příjem?"; el.title = k ? el.value : ""; }); }
-  function incType(id) { var t = txt(id); return (t === "Jiné" || t === "Kombinace") && txt(id + "_jine") ? t + " – " + txt(id + "_jine") : t; }
+  function incOther() { ["typ_prijmu", "typ_prijmu_dalsi"].forEach(function (id) { var el = $(id + "_jine"), t = txt(id), k = t === "Kombinace"; el.hidden = !k && t !== "Jiné"; el.placeholder = k ? "např. zaměstnání 50 000 + podnikání 25 000" : "Jaký příjem?"; el.title = k ? el.value : ""; $(id + "_stupen").hidden = t !== "Invalidní důchod"; }); }
+  function incType(id) { var t = txt(id); if (t === "Invalidní důchod" && txt(id + "_stupen")) return t + " – " + txt(id + "_stupen") + ". stupeň"; return (t === "Jiné" || t === "Kombinace") && txt(id + "_jine") ? t + " – " + txt(id + "_jine") : t; }
   /* ---------- kalkulačka úspory ---------- */
   function dec(v) { var n = parseFloat(String(v || "").replace(/\s/g, "").replace(",", ".")); return isNaN(n) ? null : n; }
   function kalk() {
@@ -932,7 +934,7 @@ window.IV_CONFIG = {
     var zustUsed = used.reduce(function (a, l) { return a + (l.zustatek || 0); }, 0);
     var nowK = used.reduce(function (a, l) { return a + (l.kdo === "Jiný člen domácnosti" ? 0 : (l.splatkaDsti || 0)); }, 0); // část dnešních splátek, kterou nese žadatel
     var mimoBanky = m.loans.reduce(function (a, l) { return a + (l.rev ? 0 : (l.zustatek || 0)); }, 0) - used.reduce(function (a, l) { return a + (l.rev ? 0 : (l.zustatek || 0)); }, 0);
-    return { zahr: zahr, nowK: nowK, m: m, k: k, vek: vek, zam: zam, zam2: zam2, hypo: hypo, byd: byd, zam3: zam3, bon: bon, pob: pob, refi: refi, used: used, minMes: minMes, zustUsed: zustUsed, jinyDluh: mimoBanky };
+    return { inv: txt("typ_prijmu_stupen"), zahr: zahr, nowK: nowK, m: m, k: k, vek: vek, zam: zam, zam2: zam2, hypo: hypo, byd: byd, zam3: zam3, bon: bon, pob: pob, refi: refi, used: used, minMes: minMes, zustUsed: zustUsed, jinyDluh: mimoBanky };
   }
   var INC_CAT = { "Zaměstnanec – doba neurčitá": "neurcita", "Jednatel s.r.o.": "neurcita", "Zaměstnanec – doba určitá": "urcita", "OSVČ": "osvc",
     "OSVČ – paušální daň": "pausal", "Důchod": "duchod", "Invalidní důchod": "invalidni", "Mateřská / rodičovská": "rp", "DPP / DPČ": "dpp" };
@@ -944,7 +946,11 @@ window.IV_CONFIG = {
     var pz = B.pozn || {};
     if (inc) {
       var v = B[inc];
-      if (v === "ne") why.push("nebere " + INC_NAME[inc]);
+      if (inc === "invalidni" && I.inv) { // stupeň je známý: banky, které uznají jen 3. stupeň (B.inv3), se rozhodnou rovnou
+        if (B.inv3 === "jen" && I.inv !== "3") v = "ne3"; else if (B.inv3 && I.inv === "3" && v === "podm") v = "ano";
+      }
+      if (v === "ne3") why.push("jen invalidní důchod 3. stupně");
+      else if (v === "ne") why.push("nebere " + INC_NAME[inc]);
       else if (v === "doplnek" && !dalsi) why.push(INC_NAME[inc] + " jen jako doplňkový příjem");
       else if (v === "podm" || (v === "doplnek" && dalsi)) notes.push(pz[inc] || INC_NAME[inc] + " jen s podmínkou");
     }
@@ -976,6 +982,7 @@ window.IV_CONFIG = {
 
 
     if (!txt("typ_prijmu")) out.warn.push("Doplňte typ příjmu – bez něj se nekontroluje, které banky ho uznají.");
+    if (txt("typ_prijmu") === "Invalidní důchod" && !I.inv) out.warn.push("Doplňte stupeň invalidního důchodu (1, 2 nebo 3) – některé banky uznají jen 3. stupeň.");
     if (I.vek === null) out.warn.push("Doplňte věk – bez něj se nekontrolují věkové limity.");
     var chosen = Math.round((dec(txt("kalk_roky")) || 10) * 12);
     var inc = incCat(txt("typ_prijmu")), dalsi = false; // do banky jde jen žadatel – příjmy ostatních členů domácnosti se nezapočítají
@@ -1329,6 +1336,6 @@ window.IV_CONFIG = {
   window.IVF = { addLoan: addLoan, refresh: refresh };
 })();
 </script>
-<script src="poslech-form.js?v=16"></script>
+<script src="poslech-form.js?v=17"></script>
 </body>
 </html>

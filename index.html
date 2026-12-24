@@ -160,6 +160,14 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 .is-done form,.is-done .intro,.is-done .side{display:none}
 .is-done .done{display:block}
 .foot{text-align:center;color:var(--mut);font-size:13px;padding:0 0 32px}
+.ai{background:#fff6d1 !important;box-shadow:0 0 0 1px #e2b93b inset}
+.poslech .pl-row{display:flex;gap:8px;flex-wrap:wrap}
+.poslech .pl-row button{font:inherit;padding:7px 12px;border-radius:8px;border:1px solid #c9d1da;background:#fff;cursor:pointer}
+.poslech .pl-row button:disabled{opacity:.45;cursor:default}
+.poslech .pl-int{color:#8a95a1;font-style:italic;min-height:1em}
+.poslech .pl-log{max-height:220px;overflow:auto;font-size:13px;border-top:1px solid #eef1f4;margin-top:6px}
+.poslech .pl-log p{margin:3px 0}
+.poslech .pl-done{list-style:none;padding:0;margin:6px 0 0;font-size:13px;color:#1b7a3a;max-height:160px;overflow:auto}
 </style>
 </head>
 <body>
@@ -192,6 +200,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
     <input type="hidden" id="contact_id">
 
     <!-- 1 Poradce + klient -->
+    <div id="poslechBox"></div>
     <p class="saved-note" id="savedNote" hidden>Načteno naposledy uložené vyplnění z GHL. Po úpravě formulář znovu odešlete.</p>
     <section class="card">
       <h2><b>1</b> Poradce a klient</h2>
@@ -1282,7 +1291,9 @@ window.IV_CONFIG = {
     $("knownCard").hidden = true; $("savedNote").hidden = true; $("kalk_mode").value = "1"; $("kalk_manual").value = "";
     document.body.classList.remove("is-done"); hideMsg(); refresh(); $("first_name").focus();
   });
+  window.IVF = { addLoan: addLoan, refresh: refresh };
 })();
 </script>
+<script src="poslech-form.js"></script>
 </body>
 </html>

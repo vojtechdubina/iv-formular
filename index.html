@@ -536,6 +536,11 @@ window.IV_CONFIG = {
   poradci: [],
   // Kreditka / kontokorent bez vyplněné splátky: do DSTI se počítá toto % z limitu.
   revolvingPct: 5,
+  // Minimální splátka kreditní karty podle banky: [banka, % z limitu, nejméně Kč, poznámka]. Ostatní banky = revolvingPct.
+  kartaSplatky: [
+    [/čsob|československá obchodní/i, 5, 500, ""], [/^fio/i, 5, 500, ""], [/česká spořitelna|^čs$/i, 3, 200, ""],
+    [/komerční banka|^kb$/i, 3, 0, " + úroky (nezapočtené)"], [/^m ?bank/i, 3, 0, ""]
+  ],
   // Sazby pro vyhodnocení (% p.a.). Ostatní banky počítají se sazbou z kalkulačky 1, Trinity se sazbou z kalkulačky 2.
   sazby: { rb: 4.99, mbank: 4.99, mbankBezPrijmu: 6.9, ucb: 5.55, rsts: 5.95 },
   source: "formular-poradce"
@@ -667,7 +672,7 @@ window.IV_CONFIG = {
     return [].map.call($("loans").querySelectorAll(".loan"), function (div) {
       var g = function (k) { return div.querySelector('[data-f="' + k + '"]'); };
       var typ = g("typ").value, rev = REV.test(typ), zust = nval(g("zustatek")), spl = nval(g("splatka"));
-      var auto = spl === null && rev && zust ? Math.round(zust * (CFG.revolvingPct || 5) / 100) : null;
+      var auto = spl === null && rev && zust ? cardPay(typ, g("veritel").value, zust).v : null;
       return { typ: typ, rev: rev, veritel: g("veritel").value.trim(), zustatek: zust, splatka: spl, splatkaDsti: spl !== null ? spl : (auto || 0),
                urok: g("urok").value.trim(), kdo: g("kdo").value, refi: g("refi").checked, mesicu: nval(g("mesicu")) };
     }).filter(function (l) { return l.veritel || l.zustatek || l.splatka || l.urok; });
@@ -677,14 +682,17 @@ window.IV_CONFIG = {
   $("loans").addEventListener("change", function (e) { if (e.target.dataset.f === "typ") loanUi(e.target.closest(".loan")); });
 
   // karta / revolving / kontokorent: splátka se dopočítá z limitu přímo do pole, dokud ji někdo nepřepíše
+  function cardPay(typ, kdo, limit) { // karta podle banky, kontokorent a neznámá banka paušálně
+    var r = /karta|revolving/i.test(typ) && (CFG.kartaSplatky || []).filter(function (x) { return x[0].test(String(kdo).trim()); })[0], pc = r ? r[1] : CFG.revolvingPct || 5, v = Math.round(limit * pc / 100), low = r && v < r[2];
+    return { v: low ? Math.min(r[2], limit) : v, t: (low ? "minimum banky " + r[2] + " Kč" : pc + " % z limitu" + (r ? r[3] + " podle banky" : "")) };
+  }
   function splAuto() {
-    var pc = CFG.revolvingPct || 5;
     $("loans").querySelectorAll(".loan").forEach(function (div) {
       var z = nval(div.querySelector('[data-f="zustatek"]')), el = div.querySelector('[data-f="splatka"]'), a = div.querySelector("[data-auto]");
-      var calc = REV.test(div.querySelector('[data-f="typ"]').value) && z ? fmt(Math.round(z * pc / 100)) : "";
+      var typ = div.querySelector('[data-f="typ"]').value, cp = REV.test(typ) && z ? cardPay(typ, div.querySelector('[data-f="veritel"]').value, z) : null, calc = cp ? fmt(cp.v) : "";
       if (calc && !el.dataset.manual && el.value === calc) el.dataset.calc = "1"; // načtený uložený stav
       if (el.dataset.calc === "1" || (calc && !el.value && !el.dataset.manual)) { if (el.value !== calc) el.value = calc; el.dataset.calc = calc ? "1" : ""; }
-      a.hidden = el.dataset.calc !== "1"; a.textContent = "dopočítáno: " + pc + " % z limitu, můžete přepsat";
+      a.hidden = el.dataset.calc !== "1"; a.textContent = cp ? "dopočítáno: " + cp.t + ", můžete přepsat" : "";
     });
   }
   $("loans").addEventListener("input", function (e) { if (e.target.dataset.f === "splatka") { e.target.dataset.calc = ""; e.target.dataset.manual = "1"; } });
@@ -1170,7 +1178,7 @@ window.IV_CONFIG = {
   function loanLine(l, i) {
     return (i + 1) + ") " + l.typ + (l.veritel ? " – " + l.veritel : "") +
       (l.zustatek ? (l.rev ? ", limit " : ", zbývá ") + fmt(l.zustatek) + " Kč" : "") +
-      (l.splatka !== null ? ", splátka " + fmt(l.splatka) + " Kč" : (l.splatkaDsti ? ", splátka ~" + fmt(l.splatkaDsti) + " Kč (" + (CFG.revolvingPct || 5) + " % limitu)" : "")) +
+      (l.splatka !== null ? ", splátka " + fmt(l.splatka) + " Kč" : (l.splatkaDsti ? ", splátka ~" + fmt(l.splatkaDsti) + " Kč (z limitu)" : "")) +
       (l.urok ? ", " + l.urok + " %" : "") + (l.kdo !== "Klient" ? ", splácí: " + l.kdo.toLowerCase() : "") + (l.refi ? " – REFINANCOVAT" : "");
   }
   function refresh() {
@@ -1320,6 +1328,6 @@ window.IV_CONFIG = {
   window.IVF = { addLoan: addLoan, refresh: refresh };
 })();
 </script>
-<script src="poslech-form.js?v=12"></script>
+<script src="poslech-form.js?v=13"></script>
 </body>
 </html>

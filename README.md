@@ -20,6 +20,7 @@ Celý web je jeden soubor `index.html`, bez buildu a bez závislostí.
 | `accessCodeHash` | SHA-256 přístupového kódu (ne kód samotný). |
 | `poradci` | Nepovinný seznam jmen pro našeptávač, např. `["Jan Novák", "Petra Malá"]`. |
 | `revolvingPct` | Kolik % z limitu kreditky/kontokorentu se počítá jako splátka, když není vyplněná (výchozí 5). |
+| `kartaSplatky` | Minimální splátka kreditní karty podle banky (% z limitu a nejméně Kč). Banka mimo seznam a kontokorent = `revolvingPct`. |
 | `source` | Hodnota pole `source`, výchozí `formular-poradce`. |
 
 ### Jak spočítat hash kódu

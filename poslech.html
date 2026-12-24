@@ -102,7 +102,7 @@ $("bLoad").onclick = async () => {
     const T = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/+esm");
     const files = {};
     const opts = hasGPU
-      ? { device: "webgpu", dtype: { encoder_model: m.gpu && f16 ? "fp16" : "fp32", decoder_model_merged: "q4" } }
+      ? { device: "webgpu", dtype: { encoder_model: m.gpu ? (f16 ? "fp16" : "q4") : "fp32", decoder_model_merged: "q4" } }
       : { device: "wasm", dtype: "q8" };
     opts.progress_callback = p => {
       if (p.status === "progress" && p.total) { files[p.file] = [p.loaded, p.total]; }

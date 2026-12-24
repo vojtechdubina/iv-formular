@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Test poslechu hovoru</title>
+<style>
+  :root { --b:#0b2a4a; --a:#c8a24a; --g:#e8edf3; --t:#1d2733; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, "Segoe UI", Arial, sans-serif; color:var(--t); background:#f5f7fa; }
+  header { background:var(--b); color:#fff; padding:14px 20px; }
+  header h1 { margin:0; font-size:19px; }
+  main { max-width:980px; margin:0 auto; padding:18px; }
+  .card { background:#fff; border-radius:10px; padding:16px 18px; margin-bottom:14px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  h2 { font-size:16px; margin:0 0 10px; }
+  ol { margin:0; padding-left:20px; } li { margin:3px 0; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  button { font:inherit; padding:9px 14px; border-radius:8px; border:1px solid #b9c4d0; background:#fff; cursor:pointer; }
+  button.main { background:var(--b); color:#fff; border-color:var(--b); }
+  button:disabled { opacity:.45; cursor:default; }
+  select { font:inherit; padding:8px; border-radius:8px; border:1px solid #b9c4d0; }
+  .st { font-size:13px; color:#55606c; }
+  .ok { color:#1b7a3a; } .err { color:#b3261e; } .warn { color:#a15c00; }
+  .meters { display:grid; grid-template-columns:110px 1fr 70px; gap:6px 10px; align-items:center; margin-top:10px; }
+  .bar { height:10px; background:var(--g); border-radius:5px; overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; background:var(--a); transition:width .08s; }
+  #log { max-height:460px; overflow:auto; font-size:14.5px; }
+  #log p { margin:0; padding:5px 0; border-bottom:1px solid #eef1f4; }
+  #log b { display:inline-block; min-width:62px; }
+  #log .k b { color:#0b5cad; } #log .j b { color:#7a4b00; }
+  #log time { color:#8a95a1; font-size:12px; margin-right:6px; }
+  .stats { display:flex; gap:18px; flex-wrap:wrap; font-size:13px; color:#55606c; margin-top:8px; }
+</style>
+</head>
+<body>
+<header><h1>Test poslechu hovoru – přepis přímo v počítači</h1></header>
+<main>
+  <div class="card">
+    <h2>Jak na to (Windows + Android)</h2>
+    <ol>
+      <li>Propoj mobil s počítačem v aplikaci <b>Propojení s telefonem</b> (Phone Link) a zapni v ní volání. Bluetooth sluchátka připoj k <b>počítači</b>.</li>
+      <li>Otevři tuhle stránku v <b>Chrome</b>, vyber kvalitu a klikni na <b>1. Načíst přepis</b>. Poprvé se stáhne model (stovky MB), příště už je v prohlížeči.</li>
+      <li><b>2. Zvuk hovoru</b>: v okně vyber kartu <b>Celá obrazovka</b> a zaškrtni <b>Sdílet také zvuk systému</b>. Tak se zachytí hlas klienta.</li>
+      <li><b>3. Můj mikrofon</b>: vyber mikrofon sluchátek. To je tvůj hlas.</li>
+      <li>Zavolej a sleduj přepis. Zvuk nikam neodchází, vše běží v tomhle počítači.</li>
+    </ol>
+    <p class="st">Na zkoušku stačí i bez hovoru: pusť ve sluchátkách třeba české video z YouTube jako „klienta“ a mluv do mikrofonu.</p>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <select id="model"></select>
+      <button class="main" id="bLoad">1. Načíst přepis</button>
+      <button id="bSys" disabled>2. Zvuk hovoru</button>
+      <button id="bMic" disabled>3. Můj mikrofon</button>
+      <button id="bStop" disabled>Zastavit</button>
+    </div>
+    <div class="st" id="status" style="margin-top:8px">Grafika (WebGPU): zjišťuji…</div>
+    <div class="meters">
+      <span>Klient (hovor)</span><div class="bar"><i id="mK"></i></div><span class="st" id="sK">vypnuto</span>
+      <span>Já (mikrofon)</span><div class="bar"><i id="mJ"></i></div><span class="st" id="sJ">vypnuto</span>
+    </div>
+    <div class="stats">
+      <span>Přepsáno: <b id="stAudio">0 s</b> zvuku</span>
+      <span>Rychlost: <b id="stSpeed">–</b></span>
+      <span>Čeká ve frontě: <b id="stQueue">0 s</b></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Přepis</h2>
+      <div class="row"><button id="bCopy">Kopírovat přepis</button><button id="bClear">Smazat</button></div>
+    </div>
+    <div id="log"><p class="st">Zatím nic.</p></div>
+  </div>
+</main>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const hasGPU = !!(navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null));
+const MODELS = [
+  { id: "onnx-community/whisper-large-v3-turbo", name: "Nejlepší čeština (large-v3-turbo) – potřebuje grafiku", gpu: true },
+  { id: "onnx-community/whisper-small", name: "Střední (small)" },
+  { id: "onnx-community/whisper-base", name: "Rychlý, horší čeština (base)" }
+];
+MODELS.forEach((m, i) => { const o = document.createElement("option"); o.value = i; o.textContent = m.name; if (m.gpu && !hasGPU) o.disabled = true; $("model").appendChild(o); });
+$("model").value = hasGPU ? 0 : 1;
+setStatus(hasGPU ? "Grafika (WebGPU) je k dispozici – doporučuji nejlepší kvalitu." : "Grafika (WebGPU) není k dispozici – poběží jen menší modely na procesoru.", hasGPU ? "ok" : "warn");
+
+function setStatus(t, cls) { const s = $("status"); s.textContent = t; s.className = "st " + (cls || ""); }
+
+let asr = null, ctx = null, worklet = false, sources = {}, queue = [], busy = false, doneAudio = 0, doneTime = 0, t0 = null;
+
+$("bLoad").onclick = async () => {
+  $("bLoad").disabled = true; $("model").disabled = true;
+  const m = MODELS[$("model").value];
+  setStatus("Načítám knihovnu…");
+  try {
+    const T = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/+esm");
+    const files = {};
+    const opts = hasGPU
+      ? { device: "webgpu", dtype: { encoder_model: m.gpu ? "fp16" : "fp32", decoder_model_merged: "q4" } }
+      : { device: "wasm", dtype: "q8" };
+    opts.progress_callback = p => {
+      if (p.status === "progress" && p.total) { files[p.file] = [p.loaded, p.total]; }
+      const v = Object.values(files), l = v.reduce((a, x) => a + x[0], 0), t = v.reduce((a, x) => a + x[1], 0);
+      if (t) setStatus("Stahuji model: " + Math.round(l / 1e6) + " / " + Math.round(t / 1e6) + " MB");
+    };
+    asr = await T.pipeline("automatic-speech-recognition", m.id, opts);
+    setStatus("Zahřívám model…");
+    await asr(new Float32Array(16000), { language: "czech", task: "transcribe" });
+    setStatus("Přepis je připravený (" + (hasGPU ? "grafika" : "procesor") + "). Připoj zvuk hovoru a mikrofon.", "ok");
+    $("bSys").disabled = false; $("bMic").disabled = false;
+  } catch (e) {
+    console.error(e);
+    setStatus("Načtení se nepovedlo: " + (e.message || e) + " – zkus menší model (obnov stránku).", "err");
+    $("bLoad").disabled = false; $("model").disabled = false;
+  }
+};
+
+const WORKLET = `class Tap extends AudioWorkletProcessor { process(i) { const c = i[0] && i[0][0]; if (c) this.port.postMessage(c.slice(0)); return true; } }
+registerProcessor("tap", Tap);`;
+async function audio() {
+  if (!ctx) ctx = new AudioContext({ sampleRate: 16000 });
+  if (!worklet) { await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }))); worklet = true; }
+  if (ctx.state !== "running") await ctx.resume();
+  if (t0 === null) t0 = Date.now();
+}
+
+function attach(key, stream, label) {
+  const src = ctx.createMediaStreamSource(stream), node = new AudioWorkletNode(ctx, "tap");
+  src.connect(node);
+  const S = { stream, node, label, frame: [], seg: [], speaking: false, silence: 0, floor: 0.003, start: 0 };
+  sources[key] = S;
+  node.port.onmessage = e => {
+    const d = e.data; S.frame.push(d);
+    if (S.frame.reduce((a, x) => a + x.length, 0) < 1600) return; // 100 ms
+    const f = flat(S.frame); S.frame = [];
+    let sum = 0; for (let i = 0; i < f.length; i++) sum += f[i] * f[i];
+    const rms = Math.sqrt(sum / f.length);
+    if (!S.speaking) S.floor = S.floor * 0.95 + Math.min(rms, 0.05) * 0.05;
+    const thr = Math.max(0.008, S.floor * 3);
+    $("m" + key).style.width = Math.min(100, rms * 700) + "%";
+    if (rms > thr) { if (!S.speaking) { S.speaking = true; S.start = Date.now(); S.seg = S.pre ? [S.pre] : []; } S.silence = 0; }
+    else if (S.speaking) S.silence++;
+    if (S.speaking) S.seg.push(f); else S.pre = f;
+    const len = S.seg.length / 10;
+    if (S.speaking && (S.silence >= 7 || len >= 15)) {
+      S.speaking = false;
+      if (len - S.silence / 10 >= 0.5) push(key, flat(S.seg), S.start);
+      S.seg = [];
+    }
+  };
+  stream.getAudioTracks()[0].onended = () => { $("s" + key).textContent = "odpojeno"; };
+  $("s" + key).textContent = "poslouchá";
+  $("bStop").disabled = false;
+}
+function flat(arr) { const n = arr.reduce((a, x) => a + x.length, 0), o = new Float32Array(n); let p = 0; arr.forEach(x => { o.set(x, p); p += x.length; }); return o; }
+
+$("bSys").onclick = async () => {
+  try {
+    await audio();
+    const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: "include", selfBrowserSurface: "exclude" });
+    if (!s.getAudioTracks().length) { s.getTracks().forEach(t => t.stop()); setStatus("Bez zvuku: při sdílení vyber Celá obrazovka a zaškrtni „Sdílet také zvuk systému“.", "err"); return; }
+    attach("K", new MediaStream(s.getAudioTracks()), "Klient");
+    $("bSys").disabled = true;
+  } catch (e) { setStatus("Zvuk hovoru se nepřipojil: " + (e.message || e), "err"); }
+};
+$("bMic").onclick = async () => {
+  try {
+    await audio();
+    const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    attach("J", s, "Já");
+    $("bMic").disabled = true;
+  } catch (e) { setStatus("Mikrofon se nepřipojil: " + (e.message || e), "err"); }
+};
+$("bStop").onclick = () => {
+  Object.values(sources).forEach(S => { S.stream.getTracks().forEach(t => t.stop()); S.node.disconnect(); });
+  sources = {}; ["K", "J"].forEach(k => { $("s" + k).textContent = "vypnuto"; $("m" + k).style.width = 0; });
+  $("bSys").disabled = !asr; $("bMic").disabled = !asr; $("bStop").disabled = true;
+};
+
+function push(key, samples, at) { queue.push({ key, samples, at }); stats(); work(); }
+const JUNK = /titulky|děkuji za pozornost|děkuji za sledování|odběr|www\.|^[\s.,!?…-]*$/i;
+async function work() {
+  if (busy || !queue.length || !asr) return;
+  busy = true;
+  const it = queue.shift(), t = performance.now();
+  try {
+    const r = await asr(it.samples, { language: "czech", task: "transcribe" });
+    const text = (r.text || "").trim();
+    doneAudio += it.samples.length / 16000; doneTime += (performance.now() - t) / 1000;
+    if (text && !JUNK.test(text)) line(it.key, text, it.at);
+  } catch (e) { console.error(e); setStatus("Chyba přepisu: " + (e.message || e), "err"); }
+  busy = false; stats(); work();
+}
+function stats() {
+  $("stAudio").textContent = Math.round(doneAudio) + " s";
+  $("stSpeed").textContent = doneTime ? (doneAudio / doneTime).toFixed(1).replace(".", ",") + "× rychleji než hovor" : "–";
+  const q = queue.reduce((a, x) => a + x.samples.length / 16000, 0);
+  $("stQueue").textContent = Math.round(q) + " s";
+  $("stQueue").className = q > 30 ? "err" : "";
+  if (q > 30) setStatus("Počítač nestíhá přepisovat – zkus menší model.", "warn");
+}
+const lines = [];
+function line(key, text, at) {
+  const log = $("log"); if (!lines.length) log.innerHTML = "";
+  const s = Math.round((at - t0) / 1000), tm = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  const who = key === "K" ? "Klient" : "Já";
+  lines.push({ at, tm, who, text }); lines.sort((a, b) => a.at - b.at);
+  log.innerHTML = lines.map(l => '<p class="' + (l.who === "Klient" ? "k" : "j") + '"><time>' + l.tm + "</time><b>" + l.who + ":</b> " + esc(l.text) + "</p>").join("");
+  log.scrollTop = log.scrollHeight;
+}
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+$("bCopy").onclick = () => navigator.clipboard.writeText(lines.map(l => "[" + l.tm + "] " + l.who + ": " + l.text).join("\n")).then(() => setStatus("Přepis zkopírovaný.", "ok"));
+$("bClear").onclick = () => { lines.length = 0; $("log").innerHTML = '<p class="st">Zatím nic.</p>'; };
+</script>
+</body>
+</html>

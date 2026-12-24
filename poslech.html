@@ -79,7 +79,8 @@
 
 <script type="module">
 const $ = id => document.getElementById(id);
-const hasGPU = !!(navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null));
+const adapter = navigator.gpu ? await navigator.gpu.requestAdapter().catch(() => null) : null;
+const hasGPU = !!adapter, f16 = !!(adapter && adapter.features.has("shader-f16"));
 const MODELS = [
   { id: "onnx-community/whisper-large-v3-turbo", name: "Nejlepší čeština (large-v3-turbo) – potřebuje grafiku", gpu: true },
   { id: "onnx-community/whisper-small", name: "Střední (small)" },
@@ -101,17 +102,18 @@ $("bLoad").onclick = async () => {
     const T = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/+esm");
     const files = {};
     const opts = hasGPU
-      ? { device: "webgpu", dtype: { encoder_model: m.gpu ? "fp16" : "fp32", decoder_model_merged: "q4" } }
+      ? { device: "webgpu", dtype: { encoder_model: m.gpu && f16 ? "fp16" : "fp32", decoder_model_merged: "q4" } }
       : { device: "wasm", dtype: "q8" };
     opts.progress_callback = p => {
       if (p.status === "progress" && p.total) { files[p.file] = [p.loaded, p.total]; }
       const v = Object.values(files), l = v.reduce((a, x) => a + x[0], 0), t = v.reduce((a, x) => a + x[1], 0);
-      if (t) setStatus("Stahuji model: " + Math.round(l / 1e6) + " / " + Math.round(t / 1e6) + " MB");
+      if (t) setStatus(l >= t && p.status !== "progress" ? "Model stažený, připravuji ho v " + (hasGPU ? "grafice" : "procesoru") + "… na slabším počítači to může trvat i pár minut." : "Stahuji model: " + Math.round(l / 1e6) + " / " + Math.round(t / 1e6) + " MB");
     };
     asr = await T.pipeline("automatic-speech-recognition", m.id, opts);
-    setStatus("Zahřívám model…");
+    setStatus("Zkouším první přepis…");
+    const tw = performance.now();
     await asr(new Float32Array(16000), { language: "czech", task: "transcribe" });
-    setStatus("Přepis je připravený (" + (hasGPU ? "grafika" : "procesor") + "). Připoj zvuk hovoru a mikrofon.", "ok");
+    setStatus("Přepis je připravený (" + (hasGPU ? "grafika" : "procesor") + ", zkušební přepis " + ((performance.now() - tw) / 1000).toFixed(1).replace(".", ",") + " s). Připoj zvuk hovoru a mikrofon.", "ok");
     $("bSys").disabled = false; $("bMic").disabled = false;
   } catch (e) {
     console.error(e);

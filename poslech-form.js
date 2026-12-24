@@ -32,18 +32,19 @@
     while (i < tk.length) {
       var w = tk[i], v0 = numVal(w);
       if (v0 === null && !(w in HUND) && !(w === "půl" && /^(milion|tisíc)/.test(tk[i + 1] || ""))) { i++; continue; }
-      var total = 0, cur = 0, j = i, any = false;
+      var total = 0, cur = 0, j = i, any = false, lastMil = false;
       while (j < tk.length) {
         var x = tk[j], v = numVal(x);
         if (v !== null) { cur += v; any = true; j++; continue; }
         if (x in HUND) { cur = (x === "stě" ? 200 : (cur || 1) * 100); if (x === "stě" && cur !== 200) cur = 200; any = true; j++; continue; }
         if (/^tisíc/.test(x) || x === "tisícovek") { total += (cur || 1) * 1000; cur = 0; any = true; j++; continue; }
-        if (/^milion/.test(x) || x === "mega" || x === "mil") { total += (cur || 1) * 1e6; cur = 0; any = true; j++; continue; }
+        if (/^milion/.test(x) || x === "mega" || x === "mil") { total += (cur || 1) * 1e6; cur = 0; any = true; lastMil = true; j++; continue; }
         if (x === "půl") { cur += 0.5; any = true; j++; continue; }
         if (x === "a" && tk[j + 1] === "půl") { j++; continue; }
         break;
       }
       if (!any) { i++; continue; }
+      if (lastMil && cur > 0 && cur < 1000) { total += cur * 1000; cur = 0; } // „milion dvě stě“ = 1 200 000
       var val = total + cur, nx = tk[j] || "", unit = "";
       if (/^(kč|korun|koruny|kaček|káčé)$/.test(nx)) unit = "kc";
       else if (/^procent/.test(nx)) unit = "pct";
@@ -58,7 +59,7 @@
 
   /* ---------- věřitelé ---------- */
   var BANKS = [
-    ["Air Bank", /air ?ban[kc]|ér ?ban[kc]|airban[kc]|erban[kc]/], ["Home Credit", /hom[eu]? ?(credit|kredit)|houm ?kredit/], ["Cofidis", /cofidis|kofidis/],
+    ["Air Bank", /air ?ban[kc]|ér ?ban[kc]|airban[kc]|erban[kc]|jar v ban[kc]|jár v ban[kc]|ejr ?ban[kc]|air v ban[kc]/], ["Home Credit", /hom[eu]? ?(credit|kredit)|houm ?kredit/], ["Cofidis", /cofidis|kofidis/],
     ["ČSOB", /čsob|čé ?es ?o ?bé|čeesobé/], ["Česká spořitelna", /česk[áéé] spořiteln|spořitelna|spořitelně|spořitelny/], ["Komerční banka", /komerčn|(?:[^0-9a-záčďéěíňóřšťúůýž]|^|$)kb(?:[^0-9a-záčďéěíňóřšťúůýž]|^|$)|ká ?bé/],
     ["Moneta", /moneta|monetě|monety/], ["mBank", /m ?ban[kc]|em ?ban[kc]|emban[kc]/], ["Raiffeisenbank", /raiffeisen|rajfajzen|rajfázen|raifk|rajfk|(?:[^0-9a-záčďéěíňóřšťúůýž]|^|$)rb(?:[^0-9a-záčďéěíňóřšťúůýž]|^|$)|er ?bé/],
     ["UniCredit", /uni ?(credit|kredit)/], ["Fio", /(?:[^0-9a-záčďéěíňóřšťúůýž]|^|$)fio(?:[^0-9a-záčďéěíňóřšťúůýž]|^|$)|fiu/], ["Trinity", /trinity|triniti/], ["Zonky", /zonky|zonki/], ["Essox", /essox|esox/],
@@ -72,6 +73,7 @@
     if (/kontokorent|debet/.test(s)) return "Kontokorent";
     if (/hypoték|hypotéka|hypotéce|hypotéky/.test(s)) return "Hypotéka";
     if (/leasing|lízing/.test(s)) return "Leasing";
+    if (/revolv|rivolv|velry|goving|revolving/.test(s)) return "Jiné";
     return "";
   }
 
@@ -157,6 +159,9 @@
         return;
       }
       // roky / měsíce
+      if ((n.unit === "yr" || n.unit === "mo") && /(^| )na $/.test(before) && (wish || /chtěl|chce|dát|rozložit/.test(s)) && n.v <= (n.unit === "yr" ? 30 : 360)) {
+        acts.push({ force: true, f: "kalk_roky", v: String(n.unit === "yr" ? n.v : Math.round(n.v / 12 * 10) / 10).replace(".", ",") }); used = true; return;
+      }
       if (n.unit === "yr" || n.unit === "mo" || (KW.vek.test(near) && n.v >= 18 && n.v <= 90 && !n.unit)) {
         var mes = n.unit === "mo" ? n.v : Math.round(n.v * 12);
         if (KW.vek.test(near) || (n.unit === "yr" && /(?:[^0-9a-záčďéěíňóřšťúůýž]|^|$)mi(?:[^0-9a-záčďéěíňóřšťúůýž]|^|$)|(?:[^0-9a-záčďéěíňóřšťúůýž]|^|$)je(?:[^0-9a-záčďéěíňóřšťúůýž]|^|$)/.test(after) && n.v >= 18 && n.v <= 90 && !KW.zam.test(near))) { if (n.v >= 18 && n.v <= 90) { acts.push({ f: "vek", v: String(Math.round(n.v)) }); used = true; } return; }
@@ -184,11 +189,13 @@
       else if (KW.spl.test(before) && !KW.zust.test(before.slice(-25))) cat = "splatka";
       else if (KW.zust.test(before)) cat = "zustatek";
       else if (/na ruku|čistého|čistýho|čistej/.test(after)) cat = "prijem";
-      else if (KW.spl.test(after)) cat = "splatka";
+      else if (/(^| )na $/.test(before) && v >= 10000 && (ctx.loan || bank || typ)) cat = "zustatek";
+      else if (KW.spl.test(after) && v < 40000) cat = "splatka";
       else if (/chce|potřebuj|navíc|navýš|nové peníze|přidat|půjčit si/.test(before)) cat = "";
       else if (ctx.pend) cat = ctx.pend.cat;
       else if (ctx.loan || bank || typ) cat = v >= 40000 ? "zustatek" : "splatka";
       if (!cat || /^(vek|deti|zamitnuto|urok|mesicu|zam)$/.test(cat)) return;
+      if ((cat === "zustatek" || cat === "splatka") && !ctx.loan && !bank && !typ && /celkem|aktuálně dluž|dohromady|všechno dohromady/.test(s)) return;
       if (cat === "zustatek" || cat === "splatka") acts.push({ loan: "cur", f: cat, v: String(v) });
       else acts.push({ f: cat, v: String(v) });
       used = true;
@@ -214,7 +221,21 @@
     return acts;
   }
 
-  root.IVP = { tokens: tokens, numbers: numbers, parse: parse, bankIn: bankIn };
+  var SPLIT = /kreditk|kreditní kart|kontokorent|leasing|lízing|revolv|rivolv|velry|hypoték|hypotéku|(^| )(další|druhý|druhou|třetí) (úvěr|půjčk)/g;
+  function chunks(text) {
+    var low = String(text).toLowerCase(), cut = [];
+    BANKS.forEach(function (b) { var r = new RegExp(b[1].source, "g"), m; while ((m = r.exec(" " + low + " "))) { cut.push(Math.max(0, m.index - 1)); if (!m[0].length) r.lastIndex++; } });
+    var m2; SPLIT.lastIndex = 0; while ((m2 = SPLIT.exec(low))) cut.push(m2.index);
+    // u věřitele začni úsek o pár slov dřív („mám půjčku v mbance“)
+    cut = cut.map(function (c) { var pre = low.slice(0, c).split(" "); var k = pre.length; var back = 0; while (k > 1 && back < 4 && !/[.,?!]$/.test(pre[k - 2] || "") && !/(splát|dluž|zbýv|limit|kč|\d)/.test(pre[k - 2] || "")) { k--; back++; if (/^(u|v|ve|na|mám|máte|půjčk\S*|úvěr\S*)$/.test(pre[k - 1] || "")) {} else { k++; back--; break; } } return pre.slice(0, k - 1).join(" ").length + (k > 1 ? 1 : 0); });
+    cut = cut.filter(function (c) { return c > 0; }).sort(function (a, b) { return a - b; });
+    var out = [], from = 0;
+    cut.forEach(function (c) { if (c - from > 3) { out.push(text.slice(from, c)); from = c; } });
+    out.push(text.slice(from));
+    return out.filter(function (x) { return x.trim(); });
+  }
+
+  root.IVP = { tokens: tokens, numbers: numbers, parse: parse, bankIn: bankIn, chunks: chunks };
 
   /* ---------- napojení na formulář (jen v prohlížeči) ---------- */
   if (typeof document === "undefined") return;
@@ -261,7 +282,7 @@
   }
   var LBL = { prijem: "Příjem", prijem_dalsi: "Další příjem", vydaje_bydleni: "Bydlení", vydaje_ostatni: "Ostatní výdaje", typ_prijmu: "Typ příjmu", vek: "Věk",
     zam_mesicu: "V práci (měs.)", zkusebni: "Zkušební doba", hypo_ss: "Hypotéka", zamitnuto: "Zamítnutí", bydleni: "Bydlení (účel)", deti: "Děti", bonita: "Splácení",
-    prijem_odkud: "Příjem", ucel: "Účel", pobyt: "Pobyt", pocet_osob: "Osob v domácnosti", zustatek: "zbývá", splatka: "splátka", urok: "úrok", mesicu: "splácí (měs.)" };
+    prijem_odkud: "Příjem", ucel: "Účel", kalk_roky: "Kalkulačka – roky", pobyt: "Pobyt", pocet_osob: "Osob v domácnosti", zustatek: "zbývá", splatka: "splátka", urok: "úrok", mesicu: "splácí (měs.)" };
   function apply(acts) {
     acts.forEach(function (a) {
       if (a.loan === "bank") {
@@ -280,7 +301,7 @@
       }
       if (a.f === "deti") { ctx.deti = Number(a.v); return; }
       if (a.loan === "cur") { var c = curLoan(true); var lb = "Úvěr " + c.dataset.id + (g(c, "veritel").value ? " (" + g(c, "veritel").value + ")" : "") + " " + LBL[a.f]; setEl(g(c, a.f), a.v, lb); return; }
-      setEl($(a.f), a.v, LBL[a.f] || a.f);
+      setEl($(a.f), a.v, LBL[a.f] || a.f, a.force);
     });
     // osob v domácnosti z dětí a partnera (děti jde vyplnit až při 2 a více osobách)
     if (ctx.deti != null || ctx.partner || ctx.sam) {
@@ -294,7 +315,7 @@
   function line(key, text) {
     var at = Date.now(); lines.push({ at: at, who: key === "K" ? "Klient" : "Já", text: text });
     var p = document.createElement("p"); p.textContent = "[" + tm(at) + "] " + (key === "K" ? "Klient" : "Já") + ": " + text; $("plLog").appendChild(p); $("plLog").scrollTop = 1e9;
-    try { apply(parse(text, ctx, at)); } catch (e) { console.error(e); }
+    try { chunks(text).forEach(function (c) { apply(parse(c, ctx, at)); }); } catch (e) { console.error(e); }
   }
   var interim = {};
   function showInt() { $("plInt").textContent = Object.keys(interim).filter(function (k) { return interim[k]; }).map(function (k) { return (k === "K" ? "Klient" : "Já") + ": " + interim[k] + "…"; }).join("   "); }

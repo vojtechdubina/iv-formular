@@ -111,7 +111,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;padding:3px;background:#fff}
 .seg button{font:inherit;font-size:14px;font-weight:600;border:0;background:none;color:var(--mut);padding:7px 14px;border-radius:999px;cursor:pointer}
 .seg button.on{background:var(--g);color:#fff}
-.kalk .hint a{color:var(--g);cursor:pointer;text-decoration:underline}
+.hint a{color:var(--g);cursor:pointer;text-decoration:underline}
 .ev{border-radius:var(--rl);padding:14px 16px;background:#f4f4f4;border:1.5px solid var(--line)}
 .ev-green{background:#eef6ee;border-color:#bfdcc1}.ev-orange{background:#fff6e8;border-color:#f0d3a0}.ev-red{background:#fbe9e7;border-color:#efc2bc}
 .ev-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
@@ -261,6 +261,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
         <div>
           <label for="castka">Požadovaná částka</label>
           <div class="unit"><input id="castka" data-num inputmode="numeric"><i>Kč</i></div>
+          <input type="hidden" id="castka_src" value=""><p class="hint" id="castkaHint" hidden></p>
         </div>
         <div>
           <label for="splatnost_let">Splatnost</label>
@@ -848,6 +849,19 @@ window.IV_CONFIG = {
              save: pay !== null && now ? now - pay : null, total: pay !== null ? pay * n : null,
              used: use.length, marked: marked.length > 0, manual: manual, warn: warn };
   }
+  /* ---------- požadovaná částka = součet úvěrů z části 3 (jen u refinancování, ruční hodnota má přednost) ---------- */
+  function castkaUi() {
+    var L = loans(), marked = L.filter(function (l) { return l.refi; }), use = (marked.length ? marked : L).filter(function (l) { return l.zustatek; });
+    var sum = use.reduce(function (s, l) { return s + l.zustatek; }, 0), el = $("castka"), src = $("castka_src"), u = txt("ucel");
+    var on = (!u || /refinanc/i.test(u)) && sum > 0, hint = "";
+    if (src.value === "auto" && !on) { el.value = ""; src.value = ""; }
+    if (on && (src.value === "auto" || (!src.value && !el.value))) { el.value = fmt(sum); src.value = "auto"; }
+    if (on && src.value === "auto") hint = "Součet z části 3: " + use.length + (use.length === 1 ? " úvěr" : use.length < 5 ? " úvěry" : " úvěrů") + (marked.length ? " k refinancování" : "") + ". Můžete přepsat.";
+    else if (on && num("castka") !== sum) hint = "Zadáno ručně · <a data-creset>doplnit součet úvěrů " + fmt(sum) + " Kč</a>";
+    var h = $("castkaHint"); if (h.dataset.t !== hint) { h.innerHTML = hint; h.dataset.t = hint; h.hidden = !hint; } // jen při změně, jinak by se odkaz pod kliknutím přepsal
+  }
+  $("castka").addEventListener("input", function () { $("castka_src").value = "rucne"; });
+  $("castkaHint").addEventListener("click", function (e) { if (e.target.hasAttribute("data-creset")) { $("castka").value = ""; $("castka_src").value = ""; refresh(); } });
   function doba(n) { return n % 12 === 0 ? n / 12 + (n / 12 === 1 ? " rok" : n / 12 < 5 ? " roky" : " let") : n + " měs."; }
   function kalkUi() {
     var k = kalk();
@@ -1148,7 +1162,7 @@ window.IV_CONFIG = {
       (l.urok ? ", " + l.urok + " %" : "") + (l.kdo !== "Klient" ? ", splácí: " + l.kdo.toLowerCase() : "") + (l.refi ? " – REFINANCOVAT" : "");
   }
   function refresh() {
-    hypo(); who(); incOther(); household(); title(); kalkUi();
+    hypo(); who(); incOther(); household(); title(); castkaUi(); kalkUi();
     var m = money();
     $("noLoans").hidden = m.loans.length > 0 || $("loans").children.length > 0;
     $("loanCount").textContent = $("loans").children.length ? $("loans").children.length + "×" : "";
@@ -1288,12 +1302,12 @@ window.IV_CONFIG = {
     var keep = txt("poradce"), kod = txt("kod");
     f.reset(); $("loans").innerHTML = ""; loanSeq = 0; $("poradce").value = keep; $("kod").value = kod; $("phone_cc").value = "+420"; $("contact_id").value = "";
     f.querySelectorAll(".pre").forEach(function (el) { el.classList.remove("pre"); });
-    $("knownCard").hidden = true; $("savedNote").hidden = true; $("kalk_mode").value = "1"; $("kalk_manual").value = "";
+    $("knownCard").hidden = true; $("savedNote").hidden = true; $("kalk_mode").value = "1"; $("kalk_manual").value = ""; $("castka_src").value = "";
     document.body.classList.remove("is-done"); hideMsg(); refresh(); $("first_name").focus();
   });
   window.IVF = { addLoan: addLoan, refresh: refresh };
 })();
 </script>
-<script src="poslech-form.js?v=8"></script>
+<script src="poslech-form.js?v=9"></script>
 </body>
 </html>

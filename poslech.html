@@ -40,10 +40,10 @@
     <h2>Jak na to (Windows + Android)</h2>
     <ol>
       <li>Propoj mobil s počítačem v aplikaci <b>Propojení s telefonem</b> (Phone Link) a zapni v ní volání. Bluetooth sluchátka připoj k <b>počítači</b>.</li>
-      <li>Otevři tuhle stránku v <b>Chrome</b>, vyber kvalitu a klikni na <b>1. Načíst přepis</b>. Poprvé se stáhne model (stovky MB), příště už je v prohlížeči.</li>
+      <li>Otevři tuhle stránku v <b>Edge</b> nebo <b>Chrome</b> (v Brave rozpoznávání v prohlížeči nefunguje), nech vybrané <b>Rozpoznávání v prohlížeči</b> a klikni na <b>1. Načíst přepis</b>.</li>
       <li><b>2. Zvuk hovoru</b>: v okně vyber kartu <b>Celá obrazovka</b> a zaškrtni <b>Sdílet také zvuk systému</b>. Tak se zachytí hlas klienta.</li>
       <li><b>3. Můj mikrofon</b>: vyber mikrofon sluchátek. To je tvůj hlas.</li>
-      <li>Zavolej a sleduj přepis. Zvuk nikam neodchází, vše běží v tomhle počítači.</li>
+      <li>Zavolej a sleduj přepis. Rozpoznávání v prohlížeči posílá zvuk k přepisu Microsoftu (Edge) nebo Googlu (Chrome), stejně jako diktování. Varianty „Whisper“ běží jen v počítači.</li>
     </ol>
     <p class="st">Na zkoušku stačí i bez hovoru: pusť ve sluchátkách třeba české video z YouTube jako „klienta“ a mluv do mikrofonu.</p>
   </div>
@@ -74,6 +74,7 @@
       <div class="row"><button id="bCopy">Kopírovat přepis</button><button id="bClear">Smazat</button></div>
     </div>
     <div id="log"><p class="st">Zatím nic.</p></div>
+    <p class="st" id="interim"></p>
   </div>
 </main>
 
@@ -81,14 +82,17 @@
 const $ = id => document.getElementById(id);
 const adapter = navigator.gpu ? await navigator.gpu.requestAdapter().catch(() => null) : null;
 const hasGPU = !!adapter, f16 = !!(adapter && adapter.features.has("shader-f16"));
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition, brave = !!navigator.brave;
+const webOk = !!SR && !brave;
 const MODELS = [
-  { id: "onnx-community/whisper-large-v3-turbo", name: "Nejlepší čeština (large-v3-turbo) – potřebuje grafiku", gpu: true },
-  { id: "onnx-community/whisper-small", name: "Střední (small)" },
-  { id: "onnx-community/whisper-base", name: "Rychlý, horší čeština (base)" }
+  { web: true, name: "Rozpoznávání v prohlížeči (Edge / Chrome) – doporučeno" },
+  { id: "onnx-community/whisper-large-v3-turbo", name: "Whisper v počítači – nejlepší (potřebuje grafiku)", gpu: true },
+  { id: "onnx-community/whisper-small", name: "Whisper v počítači – střední" },
+  { id: "onnx-community/whisper-base", name: "Whisper v počítači – rychlý" }
 ];
-MODELS.forEach((m, i) => { const o = document.createElement("option"); o.value = i; o.textContent = m.name; if (m.gpu && !hasGPU) o.disabled = true; $("model").appendChild(o); });
-$("model").value = hasGPU ? 0 : 1;
-setStatus(hasGPU ? "Grafika (WebGPU) je k dispozici – doporučuji nejlepší kvalitu." : "Grafika (WebGPU) není k dispozici – poběží jen menší modely na procesoru.", hasGPU ? "ok" : "warn");
+MODELS.forEach((m, i) => { const o = document.createElement("option"); o.value = i; o.textContent = m.name; if ((m.gpu && !hasGPU) || (m.web && !webOk)) o.disabled = true; $("model").appendChild(o); });
+$("model").value = webOk ? 0 : hasGPU ? 1 : 2;
+setStatus(webOk ? "Doporučuji rozpoznávání v prohlížeči – čeština jako u diktování." : (brave ? "V Brave rozpoznávání v prohlížeči nefunguje – otevři stránku v Edge nebo Chrome. " : "") + (hasGPU ? "Grafika je k dispozici pro Whisper." : "Whisper poběží jen na procesoru."), webOk ? "ok" : "warn");
 
 function setStatus(t, cls) { const s = $("status"); s.textContent = t; s.className = "st " + (cls || ""); }
 
@@ -97,6 +101,7 @@ let asr = null, ctx = null, worklet = false, sources = {}, queue = [], busy = fa
 $("bLoad").onclick = async () => {
   $("bLoad").disabled = true; $("model").disabled = true;
   const m = MODELS[$("model").value];
+  if (m.web) { asr = "web"; setStatus("Rozpoznávání v prohlížeči je připravené. Připoj zvuk hovoru a mikrofon.", "ok"); $("bSys").disabled = false; $("bMic").disabled = false; return; }
   setStatus("Načítám knihovnu…");
   try {
     const T = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/+esm");
@@ -155,7 +160,8 @@ function attach(key, stream, label) {
       S.seg = [];
     }
   };
-  stream.getAudioTracks()[0].onended = () => { $("s" + key).textContent = "odpojeno"; };
+  if (asr === "web") S.rec = webRec(key, stream.getAudioTracks()[0]);
+  stream.getAudioTracks()[0].onended = () => { $("s" + key).textContent = "odpojeno"; if (S.rec) S.rec.stop(); };
   $("s" + key).textContent = "poslouchá";
   $("bStop").disabled = false;
 }
@@ -179,12 +185,38 @@ $("bMic").onclick = async () => {
   } catch (e) { setStatus("Mikrofon se nepřipojil: " + (e.message || e), "err"); }
 };
 $("bStop").onclick = () => {
-  Object.values(sources).forEach(S => { S.stream.getTracks().forEach(t => t.stop()); S.node.disconnect(); });
+  Object.values(sources).forEach(S => { if (S.rec) S.rec.stop(); S.stream.getTracks().forEach(t => t.stop()); S.node.disconnect(); });
+  $("interim").textContent = "";
   sources = {}; ["K", "J"].forEach(k => { $("s" + k).textContent = "vypnuto"; $("m" + k).style.width = 0; });
   $("bSys").disabled = !asr; $("bMic").disabled = !asr; $("bStop").disabled = true;
 };
 
-function push(key, samples, at) { queue.push({ key, samples, at }); stats(); work(); }
+function push(key, samples, at) { if (asr === "web") return; queue.push({ key, samples, at }); stats(); work(); }
+const interim = {};
+function showInterim() { $("interim").textContent = Object.keys(interim).filter(k => interim[k]).map(k => (k === "K" ? "Klient" : "Já") + ": " + interim[k] + "…").join("   "); }
+function webRec(key, track) {
+  let on = true, started = 0;
+  const r = new SR();
+  r.lang = "cs-CZ"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+  r.onresult = e => {
+    let tmp = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i], t = res[0].transcript.trim();
+      if (res.isFinal) { if (t) { line(key, t, Date.now()); doneAudio += 1; } } else tmp += t + " ";
+    }
+    interim[key] = tmp.trim(); showInterim();
+  };
+  r.onerror = e => {
+    if (e.error === "no-speech" || e.error === "aborted") return;
+    const msg = { "not-allowed": "prohlížeč nepovolil rozpoznávání", "network": "rozpoznávání je bez připojení nebo ho prohlížeč nepodporuje (v Brave nefunguje)", "audio-capture": "nedostal zvuk", "language-not-supported": "nepodporuje češtinu" }[e.error] || e.error;
+    setStatus((key === "K" ? "Klient" : "Já") + ": " + msg + ".", "err");
+    if (e.error === "not-allowed" || e.error === "network" || e.error === "language-not-supported") on = false;
+  };
+  r.onend = () => { interim[key] = ""; showInterim(); if (on && track.readyState === "live" && Date.now() - started > 500) go(); else if (on && track.readyState === "live") setTimeout(go, 1000); };
+  function go() { started = Date.now(); try { r.start(track); } catch (x) { on = false; setStatus("Tenhle prohlížeč neumí rozpoznávat zvuk hovoru (potřeba Edge nebo Chrome verze 135 a novější): " + (x.message || x), "err"); } }
+  go();
+  return { stop() { on = false; try { r.stop(); } catch (x) {} } };
+}
 const JUNK = /titulky|děkuji za pozornost|děkuji za sledování|odběr|www\.|^[\s.,!?…-]*$/i;
 async function work() {
   if (busy || !queue.length || !asr) return;

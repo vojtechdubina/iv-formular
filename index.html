@@ -668,8 +668,6 @@ window.IV_CONFIG = {
       var g = function (k) { return div.querySelector('[data-f="' + k + '"]'); };
       var typ = g("typ").value, rev = REV.test(typ), zust = nval(g("zustatek")), spl = nval(g("splatka"));
       var auto = spl === null && rev && zust ? Math.round(zust * (CFG.revolvingPct || 5) / 100) : null;
-      var a = div.querySelector("[data-auto]");
-      a.hidden = auto === null; if (auto !== null) a.textContent = "počítá se " + fmt(auto) + " Kč (" + (CFG.revolvingPct || 5) + " % z limitu)";
       return { typ: typ, rev: rev, veritel: g("veritel").value.trim(), zustatek: zust, splatka: spl, splatkaDsti: spl !== null ? spl : (auto || 0),
                urok: g("urok").value.trim(), kdo: g("kdo").value, refi: g("refi").checked, mesicu: nval(g("mesicu")) };
     }).filter(function (l) { return l.veritel || l.zustatek || l.splatka || l.urok; });
@@ -677,6 +675,20 @@ window.IV_CONFIG = {
   $("addLoan").addEventListener("click", function () { var d = addLoan(); d.querySelector('[data-f="typ"]').focus(); });
   $("loans").addEventListener("click", function (e) { if (e.target.hasAttribute("data-del")) { e.target.closest(".loan").remove(); refresh(); } });
   $("loans").addEventListener("change", function (e) { if (e.target.dataset.f === "typ") loanUi(e.target.closest(".loan")); });
+
+  // karta / revolving / kontokorent: splátka se dopočítá z limitu přímo do pole, dokud ji někdo nepřepíše
+  function splAuto() {
+    var pc = CFG.revolvingPct || 5;
+    $("loans").querySelectorAll(".loan").forEach(function (div) {
+      var z = nval(div.querySelector('[data-f="zustatek"]')), el = div.querySelector('[data-f="splatka"]'), a = div.querySelector("[data-auto]");
+      var calc = REV.test(div.querySelector('[data-f="typ"]').value) && z ? fmt(Math.round(z * pc / 100)) : "";
+      if (calc && !el.dataset.manual && el.value === calc) el.dataset.calc = "1"; // načtený uložený stav
+      if (el.dataset.calc === "1" || (calc && !el.value && !el.dataset.manual)) { if (el.value !== calc) el.value = calc; el.dataset.calc = calc ? "1" : ""; }
+      a.hidden = el.dataset.calc !== "1"; a.textContent = "dopočítáno: " + pc + " % z limitu, můžete přepsat";
+    });
+  }
+  $("loans").addEventListener("input", function (e) { if (e.target.dataset.f === "splatka") { e.target.dataset.calc = ""; e.target.dataset.manual = "1"; } });
+  $("loans").addEventListener("change", function (e) { if (e.target.dataset.f === "splatka" && !e.target.value) { e.target.dataset.manual = ""; refresh(); } }); // smazaná splátka se zase dopočítá
 
   function money() { // součty a DSTI
     var L = loans(), pk = num("prijem") || 0, pd = num("prijem_dalsi") || 0;
@@ -1162,7 +1174,7 @@ window.IV_CONFIG = {
       (l.urok ? ", " + l.urok + " %" : "") + (l.kdo !== "Klient" ? ", splácí: " + l.kdo.toLowerCase() : "") + (l.refi ? " – REFINANCOVAT" : "");
   }
   function refresh() {
-    hypo(); who(); incOther(); household(); title(); castkaUi(); kalkUi();
+    hypo(); who(); incOther(); household(); title(); splAuto(); castkaUi(); kalkUi();
     var m = money();
     $("noLoans").hidden = m.loans.length > 0 || $("loans").children.length > 0;
     $("loanCount").textContent = $("loans").children.length ? $("loans").children.length + "×" : "";
@@ -1308,6 +1320,6 @@ window.IV_CONFIG = {
   window.IVF = { addLoan: addLoan, refresh: refresh };
 })();
 </script>
-<script src="poslech-form.js?v=11"></script>
+<script src="poslech-form.js?v=12"></script>
 </body>
 </html>

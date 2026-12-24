@@ -407,7 +407,7 @@
 
   box.innerHTML =
     '<section class="card poslech">' +
-    '<h2><b>🎧</b> Poslech hovoru <small>(zkušebně · verze 11)</small></h2>' +
+    '<h2><b>🎧</b> Poslech hovoru <small>(zkušebně · verze 12)</small></h2>' +
     '<p class="hint">Zachytí hovor (Propojení s telefonem) a tvůj mikrofon, přepisuje česky a rovnou vyplňuje pole. Vyplněná pole jsou žlutá – zkontroluj je. Co napíšeš ručně, nepřepíše. Klienta upozorni, že se hovor zpracovává.</p>' +
     '<div class="pl-row"><button type="button" id="plSys">Zvuk hovoru</button><button type="button" id="plMic">Můj mikrofon</button><button type="button" id="plStop" disabled>Zastavit</button>' +
     '<button type="button" id="plShow">Zobrazit přepis</button><button type="button" id="plCopy">Kopírovat přepis</button></div>' +
@@ -440,7 +440,7 @@
   function setEl(el, v, label, force) {
     if (!el) return false;
     var cur = el.value;
-    if (cur && !el.classList.contains("ai") && !force && !(el.id === "castka" && $("castka_src").value === "auto")) return false;
+    if (cur && !el.classList.contains("ai") && !force && el.dataset.calc !== "1" && !(el.id === "castka" && $("castka_src").value === "auto")) return false;
     if (el.tagName === "SELECT") { var ok = [].some.call(el.options, function (o) { return o.value === v || o.text === v; }); if (!ok) return false; }
     if (String(cur).replace(/\s/g, "") === String(v).replace(/\s/g, "")) return false;
     el.value = v; el.classList.add("ai");
